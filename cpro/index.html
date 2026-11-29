@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; frame-src about: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f9aa6">
+<title>CarthagePro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--tq:#0f9aa6;--tq2:#0a6f79;--navy:#0e3b4f;--sand:#f6efe2;--terra:#d2603a;--ink:#1d2b33;--mut:#667781;--line:#e3e8ea;--bg:#f6f9f9;--ok:#1a8a52;--mid:#c98a00;--bad:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,Tahoma,sans-serif}
+body{padding-bottom:72px}
+header.top{position:sticky;top:0;z-index:10;color:#fff;background-color:var(--tq2);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M22 4l4 8 8-4-4 8 8 4-8 4 4 8-8-4-4 8-4-8-8 4 4-8-8-4 8-4-4-8 8 4z'/%3E%3C/g%3E%3C/svg%3E");padding:10px 14px;display:flex;align-items:center;gap:10px}
+header.top .logo{display:flex;align-items:center;gap:8px;font-weight:500;font-size:19px;letter-spacing:.2px;flex:1}
+header.top .logo b{font-weight:700}
+header.top button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;min-width:42px;min-height:42px;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card.link{cursor:pointer}
+h2{font-size:17px;font-weight:600;margin:0 0 8px}h3{font-size:15px;font-weight:600;margin:12px 0 6px}
+.mut{color:var(--mut);font-size:13px}
+label{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:46px;border:1.2px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--tq)}
+.btn{border:0;border-radius:11px;min-height:46px;padding:0 16px;font:inherit;font-weight:600;background:var(--tq);color:#fff;cursor:pointer}
+.btn.sec{background:#fff;color:var(--tq2);border:1.2px solid var(--tq)}
+.btn.gray{background:#edf1f2;color:var(--ink)}
+.btn.warn{background:var(--terra)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13.5px}
+.btn:disabled{opacity:.55}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btns .btn{flex:1 1 130px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:#e7f4f5;color:var(--tq2);border-radius:20px;padding:3px 10px;font-size:12.5px}
+.chip.on{background:#dff3e8;color:var(--ok)}.chip.off{background:#f7e9e5;color:var(--terra)}.chip.sand{background:var(--sand);color:#6b5a33}
+.pro{background:var(--terra);color:#fff;border-radius:6px;font-size:10.5px;padding:1px 6px;font-weight:700;margin-inline-start:6px;vertical-align:middle}
+.score{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:600;color:#fff}
+.score.a{background:var(--ok)}.score.b{background:var(--mid)}.score.c{background:var(--bad)}
+.top-r{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.av{width:42px;height:42px;border-radius:50%;background:var(--tq);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;flex:0 0 auto}
+.person{display:flex;gap:12px;align-items:center}.person .t{flex:1;min-width:0}.person b{display:block}
+nav.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav.bar a{flex:1;text-align:center;padding:8px 2px 7px;color:var(--mut);text-decoration:none;font-size:11.5px;position:relative}
+nav.bar a svg{display:block;margin:0 auto 2px;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav.bar a.on{color:var(--tq2);font-weight:600}
+.dot{position:absolute;top:5px;inset-inline-start:calc(50% + 6px);background:var(--terra);color:#fff;border-radius:10px;font-size:10px;min-width:16px;padding:0 4px;line-height:16px}
+.msgs{display:flex;flex-direction:column;gap:6px;padding:4px 0 8px;min-height:40vh}
+.bub{max-width:80%;padding:8px 12px;border-radius:14px;background:#fff;border:1px solid var(--line);white-space:pre-wrap;word-wrap:break-word}
+.bub.me{align-self:flex-end;background:var(--tq);color:#fff;border-color:var(--tq)}
+.bub small{display:block;opacity:.7;font-size:10.5px;margin-top:2px}
+.send{position:sticky;bottom:64px;background:var(--bg);padding:8px 0;display:flex;gap:8px}.send textarea{min-height:46px;height:46px;flex:1}.send .btn{flex:0 0 auto}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#12313b;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}.toast.on{opacity:.96}
+.offbar{background:#f7e9e5;color:var(--terra);text-align:center;padding:6px;font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}a{color:var(--tq2)}
+.modal{position:fixed;inset:0;background:rgba(10,30,40,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:760px;max-height:88vh;overflow:auto;padding:16px}
+.hero{background:linear-gradient(135deg,var(--sand),#fff);border:1px solid var(--line);border-radius:16px;padding:20px;text-align:center;margin-bottom:12px}
+.hero svg{width:56px;height:56px}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;min-height:42px;border:1.2px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:600;color:var(--mut)}.tabs button.on{border-color:var(--tq);color:var(--tq2);background:#e7f4f5}
+[dir=rtl] .bub.me{align-self:flex-start}[dir=rtl] .bub:not(.me){align-self:flex-end}
+.fab{position:fixed;inset-inline-end:14px;bottom:78px;width:54px;height:54px;border-radius:50%;border:0;background:var(--terra);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #0003;z-index:12;cursor:pointer}
+.vchips{display:flex;flex-wrap:wrap;gap:6px}.vchip{border:1.2px solid var(--line);background:#fff;border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;color:var(--ink)}.vchip.on{background:var(--tq);border-color:var(--tq);color:#fff}
+.vbig{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--terra)}.vlog{margin-top:10px;max-height:150px;overflow:auto;font-size:13px;color:var(--mut);line-height:1.5}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="offline" class="offbar hidden"></div>
+<header class="top">
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 40 40"><path fill="#fff" d="M20 2l4.4 8.6 8.6-4.4-4.4 8.6L37.2 20l-8.6 4.4 4.4 8.6-8.6-4.4L20 37.2l-4.4-8.6L7 33l4.4-8.6L3 20l8.6-4.4L7 7l8.6 4.4z"/><circle cx="20" cy="20" r="5" fill="#0a6f79"/></svg><span>Carthage<b>Pro</b></span></div>
+  <button id="lang" aria-label="Langue">FR</button>
+</header>
+<main id="view"></main>
+<nav class="bar" id="bar"></nav>
+<button id="mic" class="fab hidden" aria-label="Assistant vocal"></button>
+<div class="toast" id="toast"></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+/* ============ CONFIGURATION ============
+   Collez ici l'adresse et la clé PUBLIQUE (anon) de votre projet Supabase,
+   ou laissez vide : l'application les demandera au premier lancement. */
+const DEFAULT_CFG={url:'https://yowjnsahuxpopcfesnqy.supabase.co',key:'sb_publishable_9AXvqGKmrpsKG2vxgjIDhQ_eYlk_L6V'};
+const WHATSAPP='21658512898';
+const FREE_LIMIT=5;
+
+/* ============ OUTILS ============ */
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='on')for(const ev in v)e.addEventListener(ev,v[ev]);else if(k==='html')throw new Error('html interdit');else if(k in e&&k!=='list'&&k!=='style'&&typeof v!=='object')e[k]=v;else e.setAttribute(k,v===true?'':v)}
+ kids.flat(9).forEach(c=>{if(c==null||c===false)return;e.appendChild(c.nodeType?c:document.createTextNode(String(c)))});return e}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
+function list(s){return String(s||'').split(/[,;،\n]/).map(x=>x.trim()).filter(Boolean).slice(0,40)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+function ago(d){const s=(Date.now()-new Date(d).getTime())/1000;if(s<60)return T('now');if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';if(s<2592000)return Math.floor(s/86400)+' j';return new Date(d).toLocaleDateString(LANG)}
+function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function isPro(p){return p&&p.plan==='pro'&&(!p.plan_until||p.plan_until>=new Date().toISOString().slice(0,10))}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function star(sz,col,ctr){const NS='http://www.w3.org/2000/svg';const v=document.createElementNS(NS,'svg');v.setAttribute('viewBox','0 0 40 40');v.setAttribute('width',sz);v.setAttribute('height',sz);const p=document.createElementNS(NS,'path');p.setAttribute('fill',col);p.setAttribute('d','M20 2l4.4 8.6 8.6-4.4-4.4 8.6L37.2 20l-8.6 4.4 4.4 8.6-8.6-4.4L20 37.2l-4.4-8.6L7 33l4.4-8.6L3 20l8.6-4.4L7 7l8.6 4.4z');const c=document.createElementNS(NS,'circle');c.setAttribute('cx','20');c.setAttribute('cy','20');c.setAttribute('r','5');c.setAttribute('fill',ctr);v.append(p,c);return v}
+/* ============ LANGUES (FR / EN / AR) ============ */
+const I18N={
+fr:{jobs:'Offres',network:'Réseau',msgs:'Messages',me:'Profil',login:'Connexion',signup:'Inscription',name:'Nom complet',email:'E-mail',pass:'Mot de passe (8 caractères min.)',enter:'Se connecter',create:'Créer mon compte',logout:'Se déconnecter',search:'Rechercher',city:'Ville',nojobs:"Aucune offre pour l'instant.",post:'Publier une offre',apply:'Postuler',applied:'Candidature envoyée',letter:'Lettre de motivation',cv:'CV adapté',write:'Écrire',copy:'Copier',print:'Imprimer / PDF',close:'Fermer',save:'Enregistrer',saved:'Enregistré',headline:'Titre professionnel',about:'À propos',country:'Pays',langs:'Langues (séparées par des virgules)',skills:'Compétences (séparées par des virgules)',exps:'Expériences',addexp:'Ajouter une expérience',jobtitle:'Intitulé du poste',company:'Entreprise',from:'Début',to:'Fin (vide = en cours)',desc:'Description',del:'Supprimer',mine:'Mes candidatures',myjobs:'Mes offres',cands:'Candidatures reçues',contract:'Type de contrat',reqskills:'Compétences demandées',publish:'Publier',score:'Compatibilité',v_a:'Fait pour le poste',v_b:'A ses chances',v_c:'Loin du poste',fillprofile:'Complétez vos compétences pour voir votre compatibilité.',matched:'Compétences en commun',missing:'À renforcer',sugg:'Profils utiles pour vous',sameCity:'Même ville',complement:'Compétences complémentaires',nomsg:'Aucune conversation.',typemsg:'Votre message…',send:'Envoyer',pro:'Abonnement Pro',plan:'Votre plan',free:'Gratuit',proplan:'Pro',freeinfo:'Plan gratuit : '+FREE_LIMIT+' candidatures par 30 jours.',proinfo:'Plan Pro : candidatures illimitées.',askpro:'Demander le plan Pro sur WhatsApp',until:"jusqu'au",now:"à l'instant",status:{envoyee:'Envoyée',vue:'Vue',retenue:'Retenue',refusee:'Refusée'},offline:'Hors ligne : certaines actions sont indisponibles.',setup:'Configuration du serveur',url:'Adresse Supabase (https://…supabase.co)',key:'Clé publique (anon)',check:'Vérifier et enregistrer',verify:'Compte créé. Vérifiez votre e-mail pour confirmer, puis connectez-vous.',unpub:'Retirer',repub:'Republier',draft:'Retiré',lang:'Langue',members:'membres',noone:'Aucun résultat.',mynet:'Découvrir des profils',back:'Retour',own:'Votre offre',pwreq:'Mot de passe : 8 caractères minimum.',err:'Une erreur est survenue',netErr:'Connexion impossible. Vérifiez internet.',welcome:'Le réseau professionnel des Tunisiens',sub:'Emplois, profils, messages.'},
+en:{jobs:'Jobs',network:'Network',msgs:'Messages',me:'Profile',login:'Sign in',signup:'Sign up',name:'Full name',email:'Email',pass:'Password (min. 8 characters)',enter:'Sign in',create:'Create my account',logout:'Sign out',search:'Search',city:'City',nojobs:'No jobs yet.',post:'Post a job',apply:'Apply',applied:'Application sent',letter:'Cover letter',cv:'Tailored CV',write:'Message',copy:'Copy',print:'Print / PDF',close:'Close',save:'Save',saved:'Saved',headline:'Professional headline',about:'About',country:'Country',langs:'Languages (comma-separated)',skills:'Skills (comma-separated)',exps:'Experience',addexp:'Add experience',jobtitle:'Job title',company:'Company',from:'Start',to:'End (empty = current)',desc:'Description',del:'Delete',mine:'My applications',myjobs:'My jobs',cands:'Applications received',contract:'Contract type',reqskills:'Required skills',publish:'Publish',score:'Match',v_a:'Made for the job',v_b:'Has a chance',v_c:'Far from the job',fillprofile:'Add your skills to see your match.',matched:'Shared skills',missing:'To strengthen',sugg:'Useful profiles for you',sameCity:'Same city',complement:'Complementary skills',nomsg:'No conversations.',typemsg:'Your message…',send:'Send',pro:'Pro plan',plan:'Your plan',free:'Free',proplan:'Pro',freeinfo:'Free plan: '+FREE_LIMIT+' applications per 30 days.',proinfo:'Pro plan: unlimited applications.',askpro:'Request the Pro plan on WhatsApp',until:'until',now:'just now',status:{envoyee:'Sent',vue:'Seen',retenue:'Shortlisted',refusee:'Declined'},offline:'Offline: some actions are unavailable.',setup:'Server setup',url:'Supabase URL (https://…supabase.co)',key:'Public (anon) key',check:'Check and save',verify:'Account created. Check your email to confirm, then sign in.',unpub:'Unpublish',repub:'Republish',draft:'Unpublished',lang:'Language',members:'members',noone:'No results.',mynet:'Discover profiles',back:'Back',own:'Your job',pwreq:'Password: 8 characters minimum.',err:'Something went wrong',netErr:'Cannot connect. Check your internet.',welcome:'The professional network for Tunisians',sub:'Jobs, profiles, messages.'},
+ar:{jobs:'الوظائف',network:'الشبكة',msgs:'الرسائل',me:'الملف',login:'تسجيل الدخول',signup:'إنشاء حساب',name:'الاسم الكامل',email:'البريد الإلكتروني',pass:'كلمة السر (8 أحرف على الأقل)',enter:'دخول',create:'إنشاء حسابي',logout:'تسجيل الخروج',search:'بحث',city:'المدينة',nojobs:'لا توجد عروض حاليا.',post:'نشر عرض',apply:'تقديم ترشح',applied:'تم إرسال الترشح',letter:'رسالة تحفيز',cv:'سيرة ذاتية ملائمة',write:'مراسلة',copy:'نسخ',print:'طباعة / PDF',close:'إغلاق',save:'حفظ',saved:'تم الحفظ',headline:'المسمى المهني',about:'نبذة',country:'البلد',langs:'اللغات (مفصولة بفواصل)',skills:'المهارات (مفصولة بفواصل)',exps:'الخبرات',addexp:'إضافة خبرة',jobtitle:'المسمى الوظيفي',company:'الشركة',from:'البداية',to:'النهاية (فارغ = حاليا)',desc:'الوصف',del:'حذف',mine:'ترشحاتي',myjobs:'عروضي',cands:'الترشحات المستلمة',contract:'نوع العقد',reqskills:'المهارات المطلوبة',publish:'نشر',score:'درجة التوافق',v_a:'مناسب للوظيفة',v_b:'لديه حظوظ',v_c:'بعيد عن الوظيفة',fillprofile:'أضف مهاراتك لمعرفة درجة التوافق.',matched:'مهارات مشتركة',missing:'للتعزيز',sugg:'ملفات مفيدة لك',sameCity:'نفس المدينة',complement:'مهارات مكملة',nomsg:'لا توجد محادثات.',typemsg:'اكتب رسالتك…',send:'إرسال',pro:'اشتراك Pro',plan:'خطتك',free:'مجانية',proplan:'Pro',freeinfo:'الخطة المجانية: '+FREE_LIMIT+' ترشحات كل 30 يوما.',proinfo:'خطة Pro: ترشحات غير محدودة.',askpro:'طلب خطة Pro عبر واتساب',until:'إلى غاية',now:'الآن',status:{envoyee:'مرسل',vue:'تمت المشاهدة',retenue:'مقبول',refusee:'مرفوض'},offline:'لا يوجد اتصال: بعض الخدمات غير متاحة.',setup:'إعداد الخادم',url:'عنوان Supabase (https://…supabase.co)',key:'المفتاح العمومي (anon)',check:'تحقق وحفظ',verify:'تم إنشاء الحساب. تحقق من بريدك الإلكتروني ثم سجل الدخول.',unpub:'إلغاء النشر',repub:'إعادة النشر',draft:'غير منشور',lang:'اللغة',members:'أعضاء',noone:'لا توجد نتائج.',mynet:'اكتشف ملفات',back:'رجوع',own:'عرضك',pwreq:'كلمة السر: 8 أحرف على الأقل.',err:'حدث خطأ',netErr:'تعذر الاتصال. تحقق من الإنترنت.',welcome:'الشبكة المهنية للتونسيين',sub:'وظائف، ملفات، رسائل.'}
+};
+let LANG=LS.get('cp.lang',(navigator.language||'fr').slice(0,2));if(!I18N[LANG])LANG='fr';
+function T(k){const v=(I18N[LANG]&&I18N[LANG][k]);return v!=null?v:(I18N.fr[k]!=null?I18N.fr[k]:k)}
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';$('lang').textContent=LANG.toUpperCase()}
+$('lang').onclick=()=>{LANG=LANG==='fr'?'en':(LANG==='en'?'ar':'fr');LS.set('cp.lang',LANG);applyLang();route()};
+
+/* ============ ACCÈS SERVEUR (Supabase) ============ */
+let CFG=Object.assign({},DEFAULT_CFG,DEFAULT_CFG.url?{}:LS.get('cp.cfg',{}));
+let S=LS.get('cp.session',null);let ME=null;
+function saveSession(s){S=s;if(s)LS.set('cp.session',s);else LS.del('cp.session')}
+async function raw(path,opt){opt=opt||{};const h={apikey:CFG.key,'Content-Type':'application/json'};{const tk=(opt.anon||!S)?CFG.key:S.access_token;if(tk&&String(tk).indexOf('sb_')!==0)h.Authorization='Bearer '+tk}if(opt.prefer)h.Prefer=opt.prefer;
+ let r;try{r=await fetch(CFG.url.replace(/\/$/,'')+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined})}catch(e){throw new Error(T('netErr'))}
+ let j=null;const tx=await r.text();if(tx){try{j=JSON.parse(tx)}catch(e){j=tx}}
+ if(!r.ok){const m=(j&&(j.message||j.msg||j.error_description||j.error))||T('err');const er=new Error(m);er.status=r.status;er.code=j&&j.code;throw er}return j}
+async function api(path,opt){try{return await raw(path,opt)}catch(e){if((e.status===401||/JWT/i.test(e.message))&&S&&S.refresh_token&&!(opt&&opt.anon)){if(await refresh())return raw(path,opt)}throw e}}
+async function refresh(){try{const j=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:true,body:{refresh_token:S.refresh_token}});setSession(j);return true}catch(e){saveSession(null);return false}}
+function setSession(j){saveSession({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user||(S&&S.user)})}
+const rest=(t,q,o)=>api('/rest/v1/'+t+(q?'?'+q:''),o);
+const uidq=s=>encodeURIComponent(s);
+
+/* ============ DONNÉES ============ */
+async function loadMe(){const r=await rest('profiles','id=eq.'+S.user.id+'&select=*');ME=r[0]||null;return ME}
+async function profilesByIds(ids){ids=[...new Set(ids)].filter(Boolean);if(!ids.length)return{};const r=await rest('profiles','id=in.('+ids.join(',')+')&select=id,full_name,headline,city,plan,plan_until');const m={};r.forEach(p=>m[p.id]=p);return m}
+
+/* ============ COMPATIBILITÉ ============ */
+function compat(job,me){
+ const req=(job.skills||[]).filter(Boolean),mine=(me.skills||[]).filter(Boolean);const nm=new Set(mine.map(norm));
+ if(!mine.length)return null;
+ let matched,missing=[],base;const text=norm((job.title||'')+' '+(job.description||''));
+ if(req.length){matched=req.filter(s=>nm.has(norm(s)));missing=req.filter(s=>!nm.has(norm(s)));base=matched.length/req.length}
+ else{matched=mine.filter(s=>norm(s).length>1&&text.includes(norm(s)));base=Math.min(1,matched.length/Math.max(3,Math.min(mine.length,6)))}
+ const cityOk=job.city&&me.city&&norm(job.city)===norm(me.city);
+ const score=Math.round(base*85+(cityOk?15:0));
+ return{score,matched,missing,cityOk:!!cityOk,verdict:score>=70?'a':(score>=40?'b':'c')}}
+function scoreChip(c){return c?el('span',{class:'score '+c.verdict},c.score+' % · '+T('v_'+c.verdict)):null}
+
+/* ============ LETTRE ET CV (faits du profil uniquement) ============ */
+function yr(d){return d?String(d).slice(0,4):''}
+function letterText(job,me,exps,c){const en=LANG==='en';const nm=me.full_name;const lines=[];
+ lines.push(en?'Dear Hiring Manager,':'Madame, Monsieur,','');
+ lines.push(en?('I am writing to apply for the position of '+job.title+(job.company?' at '+job.company:'')+'.'):('Je vous écris pour candidater au poste de '+job.title+(job.company?' chez '+job.company:'')+'.'));
+ const intro=[];if(me.headline)intro.push(en?('I am '+me.headline):('Je suis '+me.headline));if(me.city)intro.push(en?('I live in '+me.city):('Je réside à '+me.city));if(intro.length)lines.push('',intro.join(en?'. ':'. ')+'.');
+ if(c&&c.matched.length)lines.push('',(en?'My profile matches your listing on these points: ':'Mon profil correspond à votre annonce sur les points suivants : ')+c.matched.join(', ')+'.');
+ const ex=(exps||[]).slice(0,3);if(ex.length)lines.push('',(en?'Among my experience: ':'Parmi mes expériences : ')+ex.map(x=>x.title+(en?' at ':' chez ')+x.company+' ('+yr(x.start_date)+(x.end_date?'–'+yr(x.end_date):(en?'–present':'–aujourd\'hui'))+')').join(en?'; ':' ; ')+'.');
+ if((me.languages||[]).length)lines.push('',(en?'Languages: ':'Langues : ')+me.languages.join(', ')+'.');
+ lines.push('',en?'I remain available for an interview.':'Je reste disponible pour un entretien.','',en?'Kind regards,':'Cordialement,',nm);return lines.join('\n')}
+function cvHTML(me,exps,c,email){const en=LANG==='en';const matched=new Set(((c&&c.matched)||[]).map(norm));
+ const sk=(me.skills||[]).slice().sort((a,b)=>(matched.has(norm(b))?1:0)-(matched.has(norm(a))?1:0));
+ const ex=(exps||[]).slice().sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)));
+ return '<!doctype html><html><head><meta charset="utf-8"><title>CV</title><style>@page{size:A4;margin:16mm}body{font:11pt/1.45 Arial,Helvetica,sans-serif;color:#1d2b33}h1{margin:0;font-size:22pt}h2{font-size:11pt;letter-spacing:.8px;text-transform:uppercase;color:#0a6f79;border-bottom:1.5px solid #0a6f79;padding-bottom:2px;margin:16px 0 6px}.sub{color:#555}.s{display:inline-block;border:1px solid #bbb;border-radius:12px;padding:1px 8px;margin:0 4px 4px 0;font-size:10pt}.s.m{background:#dff3e8;border-color:#1a8a52}.x b{display:block}.x small{color:#666}.x p{margin:2px 0 8px}</style></head><body dir="'+(LANG==='ar'?'rtl':'ltr')+'"><h1>'+esc(me.full_name)+'</h1><div class="sub">'+esc([me.headline,[me.city,me.country].filter(Boolean).join(', '),email].filter(Boolean).join(' · '))+'</div>'
+ +(me.about?'<h2>'+esc(T('about'))+'</h2><p>'+esc(me.about)+'</p>':'')
+ +(sk.length?'<h2>'+esc(T('skills').split('(')[0].trim())+'</h2>'+sk.map(s=>'<span class="s'+(matched.has(norm(s))?' m':'')+'">'+esc(s)+'</span>').join(''):'')
+ +(ex.length?'<h2>'+esc(T('exps'))+'</h2>'+ex.map(x=>'<div class="x"><b>'+esc(x.title)+' — '+esc(x.company)+'</b><small>'+esc(String(x.start_date).slice(0,7))+' → '+esc(x.end_date?String(x.end_date).slice(0,7):(en?'present':'aujourd\'hui'))+'</small>'+(x.description?'<p>'+esc(x.description)+'</p>':'')+'</div>').join(''):'')
+ +((me.languages||[]).length?'<h2>'+esc(T('langs').split('(')[0].trim())+'</h2><p>'+esc(me.languages.join(', '))+'</p>':'')+'</body></html>'}
+function printHTML(html){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write(html);d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast(T('err'))}setTimeout(()=>f.remove(),60000)},300)}
+function modal(title,...body){closeModal();const m=el('div',{class:'modal',on:{click:e=>{if(e.target===m)closeModal()}}},el('div',{class:'sheet'},el('h2',null,title),...body,el('div',{class:'btns'},el('button',{class:'btn gray',on:{click:closeModal}},T('close')))));$('modal').appendChild(m)}
+function closeModal(){$('modal').textContent=''}
+
+/* ============ ROUTEUR ============ */
+let timer=null;
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+const ICON={jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/>',network:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/>',msgs:'<path d="M4 5h16v11H9l-5 4z"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'};
+function renderBar(active,unread){const bar=$('bar');bar.textContent='';$('mic').classList.toggle('hidden',!S||!CFG.url);if(!S)return;[['jobs','#/jobs'],['network','#/network'],['msgs','#/msgs'],['me','#/me']].forEach(([k,h])=>{const a=el('a',{href:h,class:active===k?'on':''});const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('viewBox','0 0 24 24');sv.innerHTML=ICON[k];a.appendChild(sv);a.appendChild(document.createTextNode(T(k)));if(k==='msgs'&&unread)a.appendChild(el('span',{class:'dot'},unread));bar.appendChild(a)})}
+function V(...n){const v=$('view');v.textContent='';n.flat().forEach(x=>x&&v.appendChild(x));window.scrollTo(0,0)}
+function loading(){V(el('div',{class:'empty'},'…'))}
+let chain=Promise.resolve(),RID=0;
+function route(){const rid=++RID;chain=chain.then(()=>rid===RID?doRoute():null).catch(()=>{});return chain}
+async function doRoute(){stopTimer();closeModal();applyLang();
+ if(!CFG.url||!CFG.key){renderBar();return viewSetup()}
+ if(!S){renderBar();return viewAuth()}
+ const h=(location.hash||'#/jobs').slice(2).split('/');const p=h[0]||'jobs';
+ try{if(!ME)await loadMe();
+  if(!ME){await new Promise(r=>setTimeout(r,800));await loadMe()}
+  if(!ME)throw new Error(T('err'));
+  const map={jobs:viewJobs,job:()=>viewJob(h[1]),post:viewPost,network:viewNetwork,user:()=>viewUser(h[1]),msgs:viewMsgs,chat:()=>viewChat(h[1]),me:viewMe,apps:viewApps,pro:viewPro,ai:viewAI};
+  const nav={job:'jobs',post:'jobs',user:'network',chat:'msgs',apps:'me',pro:'me',ai:'me'}[p]||p;renderBar(nav,0);
+  loading();await (map[p]||viewJobs)();
+  if(p!=='chat')refreshUnread(nav)}
+ catch(e){if(e.status===401){saveSession(null);ME=null;return doRoute()}V(el('div',{class:'card'},el('b',null,T('err')),el('p',{class:'mut'},e.message),el('button',{class:'btn',on:{click:route}},'↻')))}}
+window.addEventListener('hashchange',route);
+async function refreshUnread(active){try{const seen=LS.get('cp.seen',{});const cm=await rest('conversation_members','user_id=eq.'+S.user.id+'&select=conversation_id');if(!cm.length)return;const ids=cm.map(x=>x.conversation_id);const ms=await rest('messages','conversation_id=in.('+ids.join(',')+')&sender_id=neq.'+S.user.id+'&order=created_at.desc&limit=100&select=conversation_id,created_at');let n=0;ms.forEach(m=>{if(!seen[m.conversation_id]||m.created_at>seen[m.conversation_id])n++});renderBar(active,n>99?'99+':n)}catch(e){}}
+
+/* ============ ÉCRANS ============ */
+function viewSetup(){const u=el('input',{value:CFG.url||'',placeholder:'https://xxxx.supabase.co',autocomplete:'off'}),k=el('input',{value:CFG.key||'',placeholder:'eyJ…',autocomplete:'off'});
+ V(el('div',{class:'card'},el('h2',null,T('setup')),el('label',null,T('url')),u,el('label',null,T('key')),k,el('div',{class:'btns'},el('button',{class:'btn',on:{click:async e=>{const url=u.value.trim().replace(/\/$/,''),key=k.value.trim();if(!/^https:\/\//.test(url)||key.length<20){toast(T('err'));return}CFG={url,key};try{await raw('/rest/v1/',{anon:true})}catch(er){if(er.message===T('netErr')){toast(er.message);return}}LS.set('cp.cfg',CFG);route()}}},T('check')))))}
+function viewAuth(){let mode='login';const root=el('div');
+ const draw=()=>{root.textContent='';const nm=el('input',{autocomplete:'name'}),em=el('input',{type:'email',autocomplete:'email',inputMode:'email'}),pw=el('input',{type:'password',autocomplete:mode==='login'?'current-password':'new-password'});
+  const go=el('button',{class:'btn',on:{click:async()=>{const email=em.value.trim(),pass=pw.value;if(!/^\S+@\S+\.\S+$/.test(email)){toast(T('email'));return}if(pass.length<8){toast(T('pwreq'));return}
+   go.disabled=true;try{if(mode==='signup'){const name=nm.value.trim();if(name.length<2){toast(T('name'));go.disabled=false;return}
+     const j=await raw('/auth/v1/signup',{method:'POST',anon:true,body:{email,password:pass,data:{full_name:name}}});if(j&&j.access_token){setSession(j);ME=null;location.hash='#/me';route()}else{toast(T('verify'));mode='login';draw()}}
+    else{const j=await raw('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email,password:pass}});setSession(j);ME=null;location.hash='#/jobs';route()}}catch(e){toast(e.message)}go.disabled=false}}},mode==='login'?T('enter'):T('create'));
+  root.append(el('div',{class:'hero'},star(56,'#0f9aa6','#f6efe2'),el('h2',null,T('welcome')),el('div',{class:'mut'},T('sub'))),
+   el('div',{class:'card'},el('div',{class:'tabs'},el('button',{class:mode==='login'?'on':'',on:{click:()=>{mode='login';draw()}}},T('login')),el('button',{class:mode==='signup'?'on':'',on:{click:()=>{mode='signup';draw()}}},T('signup'))),
+   mode==='signup'?[el('label',null,T('name')),nm]:null,el('label',null,T('email')),em,el('label',null,T('pass')),pw,el('div',{class:'btns'},go)),
+   !DEFAULT_CFG.url?el('p',{class:'mut',style:'text-align:center'},el('a',{href:'#',on:{click:e=>{e.preventDefault();CFG={url:'',key:''};LS.del('cp.cfg');route()}}},T('setup'))):null)};
+ draw();V(root);
+}
+
+async function viewJobs(){const jobs=await rest('jobs','published=eq.true&order=created_at.desc&limit=200&select=*');const emp=await profilesByIds(jobs.map(j=>j.employer_id));
+ const q=el('input',{placeholder:T('search')+' (…)',type:'search'}),city=el('input',{placeholder:T('city')});const box=el('div');
+ const draw=()=>{box.textContent='';const a=norm(q.value),b=norm(city.value);let n=0;
+  jobs.filter(j=>(!a||norm(j.title+' '+(j.company||'')+' '+j.description+' '+(j.skills||[]).join(' ')).includes(a))&&(!b||norm(j.city).includes(b))).map(j=>({j,c:compat(j,ME)})).sort((x,y)=>(y.c?y.c.score:-1)-(x.c?x.c.score:-1)||String(y.j.created_at).localeCompare(x.j.created_at)).forEach(({j,c})=>{n++;
+   box.appendChild(el('div',{class:'card link',on:{click:()=>location.hash='#/job/'+j.id}},el('div',{class:'top-r'},el('div',null,el('b',null,j.title),el('div',{class:'mut'},[j.company||(emp[j.employer_id]&&emp[j.employer_id].full_name),j.city,j.contract_type].filter(Boolean).join(' · '))),el('span',{class:'mut'},ago(j.created_at))),
+    (j.skills||[]).length?el('div',{class:'chips'},j.skills.slice(0,6).map(s=>el('span',{class:'chip'},s))):null,c?el('div',null,scoreChip(c)):null))});
+  if(!n)box.appendChild(el('div',{class:'empty'},jobs.length?T('noone'):T('nojobs')))};
+ q.oninput=draw;city.oninput=draw;draw();
+ V(el('div',{class:'row'},q,city),el('div',{class:'btns'},el('button',{class:'btn',on:{click:()=>location.hash='#/post'}},'+ '+T('post')),el('button',{class:'btn sec',on:{click:()=>location.hash='#/ai'}},'✦ '+T('ai'))),!(ME.skills||[]).length?el('p',{class:'mut'},T('fillprofile')):null,box)}
+
+async function viewJob(id){const r=await rest('jobs','id=eq.'+uidq(id)+'&select=*');const j=r[0];if(!j)return V(el('div',{class:'empty'},T('noone')));
+ const emp=(await profilesByIds([j.employer_id]))[j.employer_id]||{};const c=compat(j,ME);const own=j.employer_id===ME.id;
+ const mine=own?[]:await rest('applications','job_id=eq.'+j.id+'&candidate_id=eq.'+ME.id+'&select=*');
+ const exps=await rest('experiences','user_id=eq.'+ME.id+'&order=start_date.desc&select=*');
+ const msg=el('textarea',{placeholder:T('typemsg'),maxLength:3000});
+ const parts=[el('button',{class:'btn sec sm',on:{click:()=>location.hash='#/jobs'}},'← '+T('back')),
+  el('div',{class:'card'},el('h2',null,j.title),el('div',{class:'mut'},[j.company||emp.full_name,j.city,j.contract_type].filter(Boolean).join(' · ')),
+   (j.skills||[]).length?el('div',{class:'chips'},j.skills.map(s=>el('span',{class:'chip'+(c&&c.matched.some(m=>norm(m)===norm(s))?' on':'')},s))):null,
+   el('p',{style:'white-space:pre-wrap'},j.description),
+   el('div',{class:'sep'}),el('div',{class:'person'},el('div',{class:'av'},initials(emp.full_name)),el('div',{class:'t'},el('b',null,emp.full_name||'—',isPro(emp)?el('span',{class:'pro'},'PRO'):null),el('span',{class:'mut'},emp.headline||'')),!own?el('button',{class:'btn sec sm',on:{click:()=>openChat(j.employer_id)}},T('write')):null))];
+ parts[1].querySelector('.person').firstChild.onclick=()=>location.hash='#/user/'+j.employer_id;
+ if(!own){const cc=el('div',{class:'card'},el('h3',null,T('score')),c?el('div',null,scoreChip(c),c.matched.length?el('div',null,el('div',{class:'mut',style:'margin-top:8px'},T('matched')),el('div',{class:'chips'},c.matched.map(s=>el('span',{class:'chip on'},s)))):null,c.missing.length?el('div',null,el('div',{class:'mut'},T('missing')),el('div',{class:'chips'},c.missing.map(s=>el('span',{class:'chip off'},s)))):null,c.cityOk?el('span',{class:'chip sand'},T('sameCity')):null):el('p',{class:'mut'},T('fillprofile')),
+   el('div',{class:'btns'},el('button',{class:'btn sec',on:{click:()=>{const t=letterText(j,ME,exps,c);const ta=el('textarea',{style:'min-height:260px'});ta.value=t;modal(T('letter'),ta,el('div',{class:'btns'},el('button',{class:'btn',on:{click:async()=>{try{await navigator.clipboard.writeText(ta.value);toast(T('copy')+' ✓')}catch(e){ta.select();document.execCommand('copy')}}}},T('copy')),el('button',{class:'btn sec',on:{click:()=>{msg.value=ta.value;closeModal();toast(T('saved'))}}},T('apply')+' ←')))}}},T('letter')),
+    el('button',{class:'btn sec',on:{click:()=>printHTML(cvHTML(ME,exps,c,S.user.email))}},T('cv'))));parts.push(cc);
+  if(mine.length)parts.push(el('div',{class:'card'},el('b',null,T('applied')),el('div',{class:'mut'},T('status')[mine[0].status]||mine[0].status)));
+  else{const ap=el('button',{class:'btn',on:{click:async()=>{ap.disabled=true;try{await rest('applications','',{method:'POST',body:{job_id:j.id,candidate_id:ME.id,message:msg.value.trim()||null},prefer:'return=minimal'});toast(T('applied'));route()}catch(e){toast(e.message);ap.disabled=false}}}},T('apply'));parts.push(el('div',{class:'card'},el('h3',null,T('apply')),msg,el('div',{class:'btns'},ap)))}}
+ else{parts.push(el('div',{class:'card'},el('b',null,T('own')),el('div',{class:'btns'},el('button',{class:'btn sec',on:{click:async()=>{await rest('jobs','id=eq.'+j.id,{method:'PATCH',body:{published:!j.published},prefer:'return=minimal'});route()}}},j.published?T('unpub'):T('repub')),el('button',{class:'btn warn',on:{click:async()=>{if(!confirm(T('del')+' ?'))return;await rest('jobs','id=eq.'+j.id,{method:'DELETE',prefer:'return=minimal'});location.hash='#/jobs'}}},T('del')))));
+  const ap=await rest('applications','job_id=eq.'+j.id+'&order=created_at.desc&select=*');const cp=await profilesByIds(ap.map(a=>a.candidate_id));
+  const cd=el('div',{class:'card'},el('h3',null,T('cands')+' ('+ap.length+')'));if(!ap.length)cd.appendChild(el('p',{class:'mut'},T('noone')));
+  ap.forEach(a=>{const p=cp[a.candidate_id]||{};const st=el('select',{on:{change:async()=>{try{await rest('applications','id=eq.'+a.id,{method:'PATCH',body:{status:st.value},prefer:'return=minimal'});toast(T('saved'))}catch(e){toast(e.message)}}}},Object.keys(T('status')).map(k=>el('option',{value:k,selected:k===a.status},T('status')[k])));
+   cd.appendChild(el('div',{class:'sep'}));cd.appendChild(el('div',{class:'person'},el('div',{class:'av'},initials(p.full_name)),el('div',{class:'t'},el('b',null,p.full_name||'—'),el('span',{class:'mut'},p.headline||'')),el('button',{class:'btn sec sm',on:{click:()=>location.hash='#/user/'+a.candidate_id}},'›')));
+   if(a.message)cd.appendChild(el('p',{style:'white-space:pre-wrap;font-size:14px'},a.message));cd.appendChild(st)});parts.push(cd)}
+ V(parts)}
+
+function viewPost(){const f={t:el('input',{maxLength:120}),co:el('input',{maxLength:100,value:ME.full_name}),ci:el('input',{value:ME.city||''}),ct:el('input',{placeholder:'CDI, CDD, stage…'}),sk:el('input',{placeholder:'Excel, vente, anglais'}),d:el('textarea',{maxLength:5000,style:'min-height:180px'})};
+ const dr=LS.get('cp.postdraft',null);if(dr){f.t.value=dr.t||'';f.co.value=dr.co||f.co.value;f.ci.value=dr.ci||'';f.ct.value=dr.ct||'';f.sk.value=dr.sk||'';f.d.value=dr.d||'';LS.del('cp.postdraft')}
+ const b=el('button',{class:'btn',on:{click:async()=>{if(!f.t.value.trim()||!f.d.value.trim()){toast(T('jobtitle')+' / '+T('desc'));return}b.disabled=true;try{const r=await rest('jobs','',{method:'POST',prefer:'return=representation',body:{employer_id:ME.id,title:f.t.value.trim(),company:f.co.value.trim()||null,city:f.ci.value.trim()||null,contract_type:f.ct.value.trim()||null,skills:list(f.sk.value),description:f.d.value.trim()}});toast(T('saved'));location.hash='#/job/'+r[0].id}catch(e){toast(e.message);b.disabled=false}}}},T('publish'));
+ V(el('div',{class:'card'},el('h2',null,T('post')),el('label',null,T('jobtitle')),f.t,el('label',null,T('company')),f.co,el('div',{class:'row'},el('div',null,el('label',null,T('city')),f.ci),el('div',null,el('label',null,T('contract')),f.ct)),el('label',null,T('reqskills')),f.sk,el('label',null,T('desc')),f.d,el('div',{class:'btns'},b)))}
+
+function suggest(me,all){const mine=new Set((me.skills||[]).map(norm)),ml=new Set((me.languages||[]).map(norm));
+ return all.filter(p=>p.id!==me.id).map(p=>{const ps=(p.skills||[]);const comp=ps.filter(s=>!mine.has(norm(s)));const shared=ps.filter(s=>mine.has(norm(s)));const city=me.city&&p.city&&norm(me.city)===norm(p.city);const lg=(p.languages||[]).filter(l=>ml.has(norm(l))).length;
+  return{p,comp:comp.slice(0,4),score:(city?3:0)+Math.min(lg,2)+Math.min(comp.length,5)*1.2+Math.min(shared.length,3)*.6,city}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8)}
+function personCard(p,extra){return el('div',{class:'card'},el('div',{class:'person'},el('div',{class:'av',on:{click:()=>location.hash='#/user/'+p.id}},initials(p.full_name)),el('div',{class:'t',on:{click:()=>location.hash='#/user/'+p.id}},el('b',null,p.full_name,isPro(p)?el('span',{class:'pro'},'PRO'):null),el('span',{class:'mut'},[p.headline,p.city].filter(Boolean).join(' · '))),el('button',{class:'btn sec sm',on:{click:()=>openChat(p.id)}},T('write'))),extra)}
+async function viewNetwork(){const all=await rest('profiles','order=created_at.desc&limit=300&select=id,full_name,headline,city,country,languages,skills,plan,plan_until');
+ const q=el('input',{type:'search',placeholder:T('search')+' (…)'});const sug=el('div'),box=el('div');
+ const sg=suggest(ME,all);if(sg.length&&(ME.skills||[]).length+(ME.city?1:0)){sug.appendChild(el('h3',null,T('sugg')));sg.forEach(x=>sug.appendChild(personCard(x.p,el('div',{class:'chips'},x.city?el('span',{class:'chip sand'},T('sameCity')):null,x.comp.length?el('span',{class:'chip'},T('complement')+' : '+x.comp.join(', ')):null))))}
+ const draw=()=>{box.textContent='';const a=norm(q.value);let n=0;all.filter(p=>p.id!==ME.id&&(!a||norm(p.full_name+' '+(p.headline||'')+' '+(p.city||'')+' '+(p.skills||[]).join(' ')).includes(a))).slice(0,60).forEach(p=>{n++;box.appendChild(personCard(p,(p.skills||[]).length?el('div',{class:'chips'},p.skills.slice(0,5).map(s=>el('span',{class:'chip'},s))):null))});if(!n)box.appendChild(el('div',{class:'empty'},T('noone')))};
+ q.oninput=()=>{sug.classList.toggle('hidden',!!q.value);draw()};draw();V(q,sug,el('h3',null,T('mynet')+' · '+Math.max(0,all.length-1)+' '+T('members')),box)}
+
+async function viewUser(id){if(id===ME.id)return location.hash='#/me';const r=await rest('profiles','id=eq.'+uidq(id)+'&select=*');const p=r[0];if(!p)return V(el('div',{class:'empty'},T('noone')));const ex=await rest('experiences','user_id=eq.'+p.id+'&order=start_date.desc&select=*');
+ V(el('button',{class:'btn sec sm',on:{click:()=>history.back()}},'← '+T('back')),el('div',{class:'card'},el('div',{class:'person'},el('div',{class:'av'},initials(p.full_name)),el('div',{class:'t'},el('b',null,p.full_name,isPro(p)?el('span',{class:'pro'},'PRO'):null),el('span',{class:'mut'},[p.headline,[p.city,p.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ')))),
+  p.about?el('p',{style:'white-space:pre-wrap'},p.about):null,(p.skills||[]).length?el('div',{class:'chips'},p.skills.map(s=>el('span',{class:'chip'},s))):null,(p.languages||[]).length?el('div',{class:'chips'},p.languages.map(s=>el('span',{class:'chip sand'},s))):null,
+  el('div',{class:'btns'},el('button',{class:'btn',on:{click:()=>openChat(p.id)}},T('write')))),
+  ex.length?el('div',{class:'card'},el('h3',null,T('exps')),ex.map(x=>el('div',{style:'margin-bottom:8px'},el('b',null,x.title+' — '+x.company),el('div',{class:'mut'},String(x.start_date).slice(0,7)+' → '+(x.end_date?String(x.end_date).slice(0,7):'…')),x.description?el('div',{style:'white-space:pre-wrap;font-size:14px'},x.description):null))):null)}
+
+async function openChat(uid){try{const id=await rest('rpc/create_conversation','',{method:'POST',body:{other:uid}});location.hash='#/chat/'+id}catch(e){toast(e.message)}}
+async function viewMsgs(){const cm=await rest('conversation_members','select=conversation_id,user_id');const mine=cm.filter(x=>x.user_id===ME.id).map(x=>x.conversation_id);if(!mine.length)return V(el('div',{class:'empty'},T('nomsg')));
+ const other={};cm.forEach(x=>{if(x.user_id!==ME.id&&mine.includes(x.conversation_id))other[x.conversation_id]=x.user_id});const pm=await profilesByIds(Object.values(other));
+ const ms=await rest('messages','conversation_id=in.('+mine.join(',')+')&order=created_at.desc&limit=300&select=conversation_id,sender_id,body,created_at');const last={};ms.forEach(m=>{if(!last[m.conversation_id])last[m.conversation_id]=m});const seen=LS.get('cp.seen',{});
+ const rows=mine.map(id=>({id,l:last[id],p:pm[other[id]]||{}})).sort((a,b)=>String(b.l?b.l.created_at:'').localeCompare(a.l?a.l.created_at:''));
+ V(rows.map(r=>el('div',{class:'card link',on:{click:()=>location.hash='#/chat/'+r.id}},el('div',{class:'person'},el('div',{class:'av'},initials(r.p.full_name)),el('div',{class:'t'},el('b',null,r.p.full_name||'—'),el('span',{class:'mut'},r.l?(r.l.sender_id===ME.id?'↩ ':'')+r.l.body.slice(0,70):'')),el('span',{class:'mut'},r.l?ago(r.l.created_at):'')),r.l&&r.l.sender_id!==ME.id&&(!seen[r.id]||r.l.created_at>seen[r.id])?el('span',{class:'chip off',style:'margin-top:6px;display:inline-block'},'●'):null)))}
+async function viewChat(cid){const cm=await rest('conversation_members','conversation_id=eq.'+uidq(cid)+'&select=user_id');const oid=(cm.find(x=>x.user_id!==ME.id)||{}).user_id;if(!cm.some(x=>x.user_id===ME.id))return V(el('div',{class:'empty'},T('noone')));const op=(await profilesByIds([oid]))[oid]||{};
+ const box=el('div',{class:'msgs'});const ta=el('textarea',{placeholder:T('typemsg'),maxLength:2000,rows:1});ta.value=LS.get('cp.draft.'+cid,'')||'';ta.oninput=()=>LS.set('cp.draft.'+cid,ta.value);
+ let shown=new Set(),lastAt='';let busy=false;
+ const add=m=>{if(shown.has(m.id))return;shown.add(m.id);const me=m.sender_id===ME.id;box.appendChild(el('div',{class:'bub'+(me?' me':'')},m.body,el('small',null,new Date(m.created_at).toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}))));if(m.created_at>lastAt)lastAt=m.created_at};
+ const pull=async()=>{try{const q='conversation_id=eq.'+uidq(cid)+(lastAt?'&created_at=gt.'+encodeURIComponent(lastAt):'')+'&order=created_at.asc&limit=200&select=*';const r=await rest('messages',q);const atEnd=innerHeight+scrollY>=document.body.scrollHeight-80;r.forEach(add);const s=LS.get('cp.seen',{});s[cid]=lastAt||new Date().toISOString();LS.set('cp.seen',s);if(r.length&&atEnd)window.scrollTo(0,document.body.scrollHeight)}catch(e){}};
+ const send=async()=>{const body=ta.value.trim();if(!body||busy)return;busy=true;sb.disabled=true;try{const r=await rest('messages','',{method:'POST',prefer:'return=representation',body:{conversation_id:cid,sender_id:ME.id,body}});ta.value='';LS.del('cp.draft.'+cid);add(r[0]);window.scrollTo(0,document.body.scrollHeight)}catch(e){toast(e.message)}setTimeout(()=>{busy=false;sb.disabled=false},800)};
+ const sb=el('button',{class:'btn',on:{click:send}},T('send'));
+ V(el('div',{class:'person',style:'margin-bottom:8px'},el('button',{class:'btn sec sm',on:{click:()=>location.hash='#/msgs'}},'←'),el('div',{class:'av',on:{click:()=>location.hash='#/user/'+oid}},initials(op.full_name)),el('div',{class:'t'},el('b',null,op.full_name||'—'),el('span',{class:'mut'},op.headline||''))),box,el('div',{class:'send'},ta,sb));
+ await pull();window.scrollTo(0,document.body.scrollHeight);timer=setInterval(pull,4000)}
+
+async function viewMe(){const exps=await rest('experiences','user_id=eq.'+ME.id+'&order=start_date.desc&select=*');
+ const f={n:el('input',{value:ME.full_name,maxLength:80}),h:el('input',{value:ME.headline||'',maxLength:120}),c:el('input',{value:ME.city||''}),co:el('input',{value:ME.country||'TN'}),a:el('textarea',{maxLength:1500}),l:el('input',{value:(ME.languages||[]).join(', ')}),s:el('input',{value:(ME.skills||[]).join(', ')})};f.a.value=ME.about||'';
+ const sv=el('button',{class:'btn',on:{click:async()=>{if(f.n.value.trim().length<2){toast(T('name'));return}sv.disabled=true;try{await rest('profiles','id=eq.'+ME.id,{method:'PATCH',prefer:'return=minimal',body:{full_name:f.n.value.trim(),headline:f.h.value.trim()||null,city:f.c.value.trim()||null,country:f.co.value.trim()||null,about:f.a.value.trim()||null,languages:list(f.l.value),skills:list(f.s.value)}});await loadMe();toast(T('saved'))}catch(e){toast(e.message)}sv.disabled=false}}},T('save'));
+ const ex=el('div',{class:'card'},el('h3',null,T('exps')),exps.map(x=>el('div',{class:'person',style:'margin-bottom:8px'},el('div',{class:'t'},el('b',null,x.title+' — '+x.company),el('span',{class:'mut'},String(x.start_date).slice(0,7)+' → '+(x.end_date?String(x.end_date).slice(0,7):'…'))),el('button',{class:'btn gray sm',on:{click:async()=>{await rest('experiences','id=eq.'+x.id,{method:'DELETE',prefer:'return=minimal'});route()}}},'✕'))));
+ const e={t:el('input',{placeholder:T('jobtitle')}),c:el('input',{placeholder:T('company')}),s:el('input',{type:'month'}),e:el('input',{type:'month'}),d:el('textarea',{style:'min-height:70px',maxLength:1500,placeholder:T('desc')})};
+ const ab=el('button',{class:'btn sec',on:{click:async()=>{if(!e.t.value.trim()||!e.c.value.trim()||!e.s.value){toast(T('jobtitle')+' / '+T('company')+' / '+T('from'));return}ab.disabled=true;try{await rest('experiences','',{method:'POST',prefer:'return=minimal',body:{user_id:ME.id,title:e.t.value.trim(),company:e.c.value.trim(),start_date:e.s.value+'-01',end_date:e.e.value?e.e.value+'-01':null,description:e.d.value.trim()||null}});route()}catch(er){toast(er.message);ab.disabled=false}}}},T('addexp'));
+ ex.append(el('div',{class:'sep'}),e.t,e.c,el('div',{class:'row'},el('div',null,el('label',null,T('from')),e.s),el('div',null,el('label',null,T('to')),e.e)),el('div',{style:'margin-top:8px'},e.d),el('div',{class:'btns'},ab));
+ V(el('div',{class:'card'},el('div',{class:'person'},el('div',{class:'av'},initials(ME.full_name)),el('div',{class:'t'},el('b',null,ME.full_name,isPro(ME)?el('span',{class:'pro'},'PRO'):null),el('span',{class:'mut'},S.user.email||''))),
+  el('div',{class:'btns'},el('button',{class:'btn sec',on:{click:()=>location.hash='#/apps'}},T('mine')),el('button',{class:'btn sec',on:{click:()=>location.hash='#/pro'}},T('pro')),el('button',{class:'btn sec',on:{click:()=>location.hash='#/ai'}},'✦ '+T('ai')))),
+  el('div',{class:'card'},el('label',null,T('name')),f.n,el('label',null,T('headline')),f.h,el('div',{class:'row'},el('div',null,el('label',null,T('city')),f.c),el('div',null,el('label',null,T('country')),f.co)),el('label',null,T('about')),f.a,el('label',null,T('skills')),f.s,el('label',null,T('langs')),f.l,el('div',{class:'btns'},sv)),ex,
+  el('div',{class:'card'},el('label',null,T('lang')),el('div',{class:'tabs'},['fr','en','ar'].map(l=>el('button',{class:LANG===l?'on':'',on:{click:()=>{LANG=l;LS.set('cp.lang',l);route()}}},l.toUpperCase()))),el('div',{class:'btns'},el('button',{class:'btn gray',on:{click:async()=>{try{await raw('/auth/v1/logout',{method:'POST'})}catch(e){}saveSession(null);ME=null;location.hash='#/jobs';route()}}},T('logout')))))}
+
+async function viewApps(){const ap=await rest('applications','candidate_id=eq.'+ME.id+'&order=created_at.desc&select=*');const js=ap.length?await rest('jobs','id=in.('+ap.map(a=>a.job_id).join(',')+')&select=id,title,company,city'):[];const jm={};js.forEach(j=>jm[j.id]=j);
+ const mj=await rest('jobs','employer_id=eq.'+ME.id+'&order=created_at.desc&select=id,title,published,created_at');
+ V(el('button',{class:'btn sec sm',on:{click:()=>location.hash='#/me'}},'← '+T('back')),el('h3',null,T('mine')),ap.length?ap.map(a=>{const j=jm[a.job_id]||{};return el('div',{class:'card link',on:{click:()=>location.hash='#/job/'+a.job_id}},el('b',null,j.title||'—'),el('div',{class:'mut'},[j.company,j.city,ago(a.created_at)].filter(Boolean).join(' · ')),el('span',{class:'chip'},T('status')[a.status]||a.status))}):el('div',{class:'empty'},T('noone')),
+  el('h3',null,T('myjobs')),mj.length?mj.map(j=>el('div',{class:'card link',on:{click:()=>location.hash='#/job/'+j.id}},el('b',null,j.title),el('div',{class:'mut'},ago(j.created_at)+(j.published?'':' · '+T('draft'))))):el('div',{class:'empty'},T('noone')))}
+
+function viewPro(){const pro=isPro(ME);const txt=(LANG==='en'?'Hello, I would like to request the CarthagePro Pro plan. My ID: ':'Bonjour, je souhaite demander le plan Pro de CarthagePro. Mon identifiant : ')+ME.id;
+ V(el('button',{class:'btn sec sm',on:{click:()=>location.hash='#/me'}},'← '+T('back')),el('div',{class:'card'},el('h2',null,T('pro')),el('p',null,T('plan')+' : ',el('b',null,pro?T('proplan'):T('free')),pro&&ME.plan_until?' '+T('until')+' '+ME.plan_until:''),el('p',{class:'mut'},T('freeinfo')),el('p',{class:'mut'},T('proinfo')),
+  !pro?el('div',{class:'btns'},el('a',{class:'btn',style:'text-decoration:none;display:flex;align-items:center;justify-content:center',href:'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(txt),target:'_blank',rel:'noopener'},T('askpro'))):null))}
+
+/* ============ DÉMARRAGE ============ */
+/* ============ ASSISTANT VOCAL ============ */
+Object.assign(I18N.fr,{vtitle:'Assistant vocal',vsay:'Touchez le micro et dites : « Carthage Pro, lis-moi mes messages ».',vlisten:'Je vous écoute',vnoint:"Je n'ai pas compris. Répétez, s'il vous plaît.",vtype:'Ou écrivez la commande',vgo:'Lancer',vlangq:'Langue de lecture',vstop:'Stop',vperm:'Autorisez le micro dans les réglages du navigateur.',vunsup:"La reconnaissance vocale n'existe pas sur ce navigateur (utilisez Chrome). Écrivez la commande ci-dessous.",vread:'Lecture en cours…',vdone:'Lecture terminée.',vnoar:"Pas de voix arabe sur cet appareil. Installez-la dans Réglages > Synthèse vocale.",vother:'Autre langue',vspeed:'Vitesse',vslow:'Lente',vnorm:'Normale',vfast:'Rapide',vmic:'Parler'});
+Object.assign(I18N.en,{vtitle:'Voice assistant',vsay:'Tap the mic and say: "Carthage Pro, read my messages".',vlisten:'Listening',vnoint:"I didn't understand. Please say it again.",vtype:'Or type the command',vgo:'Run',vlangq:'Reading language',vstop:'Stop',vperm:'Allow the microphone in your browser settings.',vunsup:'Voice recognition is not available in this browser (use Chrome). Type the command below.',vread:'Reading…',vdone:'Done.',vnoar:'No Arabic voice on this device. Install it in Settings > Text-to-speech.',vother:'Other language',vspeed:'Speed',vslow:'Slow',vnorm:'Normal',vfast:'Fast',vmic:'Speak'});
+Object.assign(I18N.ar,{vtitle:'المساعد الصوتي',vsay:'المس الميكروفون وقل: «قرطاج برو، اقرأ لي رسائلي».',vlisten:'أنا أسمعك',vnoint:'لم أفهم. أعد من فضلك.',vtype:'أو اكتب الأمر',vgo:'تنفيذ',vlangq:'لغة القراءة',vstop:'إيقاف',vperm:'اسمح باستعمال الميكروفون في إعدادات المتصفح.',vunsup:'التعرف على الصوت غير متوفر في هذا المتصفح (استعمل Chrome). اكتب الأمر أدناه.',vread:'جارٍ القراءة…',vdone:'انتهت القراءة.',vnoar:'لا يوجد صوت عربي في هذا الجهاز. ثبّته من الإعدادات > تحويل النص إلى كلام.',vother:'لغة أخرى',vspeed:'السرعة',vslow:'بطيئة',vnorm:'عادية',vfast:'سريعة',vmic:'تكلّم'});
+const VL=[{id:'fr',n:'Français',r:'fr-FR',t:'fr-FR'},{id:'tn',n:'تونسي (دارجة)',r:'ar-TN',t:'ar-TN'},{id:'ar',n:'العربية',r:'ar-SA',t:'ar-SA'},{id:'en',n:'English',r:'en-US',t:'en-US'},{id:'it',n:'Italiano',r:'it-IT',t:'it-IT'},{id:'es',n:'Español',r:'es-ES',t:'es-ES'},{id:'de',n:'Deutsch',r:'de-DE',t:'de-DE'},{id:'tr',n:'Türkçe',r:'tr-TR',t:'tr-TR'}];
+const PHR={
+fr:{from:'Message de',noneNew:'Aucun nouveau message. Voici les derniers.',count:n=>n===1?'Vous avez un nouveau message.':'Vous avez '+n+' nouveaux messages.',jobs:n=>n===1?'Voici la dernière offre.':'Voici les '+n+' dernières offres.',noJobs:"Aucune offre pour l'instant.",noAny:"Vous n'avez aucun message.",ask:'Dans quelle langue ?'},
+en:{from:'Message from',noneNew:'No new messages. Here are the latest.',count:n=>n===1?'You have one new message.':'You have '+n+' new messages.',jobs:n=>n===1?'Here is the latest job offer.':'Here are the latest '+n+' job offers.',noJobs:'No job offers right now.',noAny:'You have no messages.',ask:'Which language?'},
+ar:{from:'رسالة من',noneNew:'لا توجد رسائل جديدة. هذه آخر الرسائل.',count:n=>n===1?'لديك رسالة جديدة واحدة.':n===2?'لديك رسالتان جديدتان.':'لديك '+n+' رسائل جديدة.',jobs:n=>n===1?'هذا آخر عرض.':'هذه آخر '+n+' عروض.',noJobs:'لا توجد عروض حاليا.',noAny:'ليس لديك أي رسالة.',ask:'بأي لغة؟'},
+tn:{from:'ميساج من عند',noneNew:'ما عندكش ميساجات جداد. هاو آخر الميساجات.',count:n=>n===1?'عندك ميساج جديد.':n===2?'عندك زوز ميساجات جداد.':'عندك '+n+' ميساجات جداد.',jobs:n=>n===1?'هاو آخر عرض خدمة.':'هاو آخر '+n+' عروض خدمة.',noJobs:'ما فماش عروض توا.',noAny:'ما عندكش ميساجات.',ask:'بأي لغة تحب نقراهم؟'},
+it:{from:'Messaggio da',noneNew:'Nessun nuovo messaggio. Ecco gli ultimi.',count:n=>n===1?'Hai un nuovo messaggio.':'Hai '+n+' nuovi messaggi.',jobs:n=>n===1?"Ecco l'ultima offerta.":'Ecco le ultime '+n+' offerte.',noJobs:'Nessuna offerta al momento.',noAny:'Non hai messaggi.',ask:'In quale lingua?'},
+es:{from:'Mensaje de',noneNew:'No hay mensajes nuevos. Estos son los últimos.',count:n=>n===1?'Tienes un mensaje nuevo.':'Tienes '+n+' mensajes nuevos.',jobs:n=>n===1?'Esta es la última oferta.':'Estas son las últimas '+n+' ofertas.',noJobs:'No hay ofertas por ahora.',noAny:'No tienes mensajes.',ask:'¿En qué idioma?'},
+de:{from:'Nachricht von',noneNew:'Keine neuen Nachrichten. Hier sind die letzten.',count:n=>n===1?'Sie haben eine neue Nachricht.':'Sie haben '+n+' neue Nachrichten.',jobs:n=>n===1?'Hier ist das letzte Angebot.':'Hier sind die letzten '+n+' Angebote.',noJobs:'Im Moment keine Angebote.',noAny:'Sie haben keine Nachrichten.',ask:'In welcher Sprache?'},
+tr:{from:'Mesaj gönderen',noneNew:'Yeni mesaj yok. İşte sonuncular.',count:n=>n===1?'Bir yeni mesajınız var.':n+' yeni mesajınız var.',jobs:n=>n===1?'İşte son ilan.':'İşte son '+n+' ilan.',noJobs:'Şu an ilan yok.',noAny:'Mesajınız yok.',ask:'Hangi dilde?'}};
+const VS={lang:LS.get('cp.vlang','fr'),cmd:LS.get('cp.vcmd',LANG==='ar'?'tn':LANG),rate:LS.get('cp.vrate',0.95),gen:0,rec:null,pickRes:null,st:null,log:null,redraw:null};
+if(!VL.some(l=>l.id===VS.cmd))VS.cmd='fr';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function vl(id){id=String(id||'fr');if(id.startsWith('x:')){const c=id.slice(2);return{id,n:c,r:c,t:c}}return VL.find(l=>l.id===id)||VL[0]}
+/* normalisation : minuscules, sans accents ni voyelles arabes, alef/ya/ta marbuta unifiés */
+function an(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
+const kw=a=>a.map(an);
+const K_MSG=kw(['message','messages','mess','conversation','conversations','inbox','chat','msg','msgs','رسائل','رساله','رسايل','ميساج','ميساجات','مساجات','مسجات','ماساج','مسج','messaggi','messaggio','mensaje','mensajes','nachricht','nachrichten','mesaj','mesajlar']);
+const K_JOB=kw(['offre','offres','publication','publications','annonce','annonces','emploi','emplois','poste','postes','job','jobs','post','posts','offer','offers','عروض','عرض','وظائف','وظيفه','منشورات','منشور','اعلانات','اعلان','شغل','خدمه','خدمات','بوست','بوستات','offerte','annunci','ofertas','empleo','stellen','angebote','ilan','ilanlar']);
+const K_STOP=kw(['stop','arrete','arreter','silence','tais toi','وقف','اوقف','توقف','اسكت','basta','halt']);
+const LW={tn:kw(['تونسي','تونسيه','تونسيا','دارجه','الدارجه','tunisien','tunisienne','tunisian','tounsi','tounsia','derja','darija']),ar:kw(['عربي','عربيه','العربيه','فصحي','فصحى','arabe','arabic','arabi']),fr:kw(['فرنسي','فرنسيه','فرنساوي','فرانسي','فرانسيس','francais','francaise','french','franci']),en:kw(['انجليزي','انجليزيه','انقليزي','انكليزي','انغليزي','anglais','anglaise','english','inglizi']),it:kw(['ايطالي','ايطاليه','italien','italian','italiano']),es:kw(['اسباني','اسبانيه','espagnol','spanish','espanol']),de:kw(['الماني','المانيه','allemand','german','deutsch']),tr:kw(['تركي','تركيه','turc','turkish','turkce'])};
+function hasK(t,L){const p=' '+t+' ';return L.some(k=>/[؀-ۿ]/.test(k)?t.includes(k):p.includes(' '+k))}
+function langOf(t){t=an(t);for(const id of ['tn','ar','fr','en','it','es','de','tr'])if(hasK(t,LW[id]))return id;return null}
+function parse(raw){const t=an(String(raw).split(' | ').join(' '));const o={intent:null,lang:null,stop:false};if(hasK(t,K_STOP)&&!hasK(t,K_MSG)&&!hasK(t,K_JOB)){o.stop=true;return o}
+ if(hasK(t,K_MSG))o.intent='msgs';else if(hasK(t,K_JOB))o.intent='jobs';o.lang=langOf(t);return o}
+function listen(code,ms){return new Promise(res=>{if(!SR)return res(null);let done=false,txt='';const r=new SR();VS.rec=r;r.lang=code;r.interimResults=false;r.continuous=false;r.maxAlternatives=3;
+ const fin=v=>{if(done)return;done=true;clearTimeout(tm);try{r.abort()}catch(e){}VS.rec=null;res(v)};const tm=setTimeout(()=>fin(txt||null),ms||9000);
+ r.onresult=e=>{const a=[];for(const x of e.results[0])a.push(x.transcript);txt=a.join(' | ');fin(txt)};
+ r.onerror=e=>fin(e.error==='not-allowed'||e.error==='service-not-allowed'?{err:'perm'}:null);r.onend=()=>fin(txt||null);
+ try{r.start()}catch(e){fin(null)}})}
+function pickVoice(code){if(!('speechSynthesis'in window))return null;const vs=speechSynthesis.getVoices(),c=code.toLowerCase(),p=c.split('-')[0];const f=a=>vs.find(v=>a(v.lang.replace('_','-').toLowerCase()));
+ return f(x=>x===c)||(c==='ar-tn'?f(x=>x==='ar-sa')||f(x=>x.startsWith('ar')):null)||f(x=>x.startsWith(p+'-')||x===p)||null}
+function chunks(t,n){t=String(t).replace(/\s+/g,' ').trim();const o=[];while(t.length>n){let i=t.lastIndexOf(' ',n);if(i<n/2)i=n;o.push(t.slice(0,i));t=t.slice(i).trim()}if(t)o.push(t);return o}
+function codeFor(text,id){const ar=/[؀-ۿ]/.test(text),l=vl(id);if(id==='ar'||id==='tn')return ar?l.t:'fr-FR';return ar?'ar-SA':l.t}
+function speak(text,id,alive){return new Promise(res=>{if(!('speechSynthesis'in window)){res();return}const code=codeFor(text,id),v=pickVoice(code),q=chunks(text,170);
+ const next=()=>{if(!q.length||(alive&&!alive())){res();return}const u=new SpeechSynthesisUtterance(q.shift());u.lang=v?v.lang:code.replace('ar-TN','ar-SA');if(v){try{u.voice=v}catch(e){}}u.rate=+VS.rate||1;u.onend=next;u.onerror=()=>res();speechSynthesis.speak(u)};next()})}
+function stopAll(){VS.gen++;try{speechSynthesis.cancel()}catch(e){}try{VS.rec&&VS.rec.abort()}catch(e){}VS.rec=null;if(VS.pickRes){VS.pickRes(null);VS.pickRes=null}}
+function say(t){if(VS.st)VS.st.textContent=t}
+function logLine(t){if(VS.log){VS.log.appendChild(el('div',null,t));VS.log.scrollTop=VS.log.scrollHeight}}
+async function collectMsgs(){const cm=await rest('conversation_members','select=conversation_id,user_id');const mine=cm.filter(x=>x.user_id===ME.id).map(x=>x.conversation_id);if(!mine.length)return{unread:[],recent:[]};
+ const ms=await rest('messages','conversation_id=in.('+mine.join(',')+')&sender_id=neq.'+ME.id+'&order=created_at.desc&limit=60&select=conversation_id,sender_id,body,created_at');const pm=await profilesByIds(ms.map(m=>m.sender_id));const seen=LS.get('cp.seen',{});
+ const mk=m=>({cid:m.conversation_id,at:m.created_at,name:(pm[m.sender_id]||{}).full_name||'',body:String(m.body||'').slice(0,600)});
+ return{unread:ms.filter(m=>!seen[m.conversation_id]||m.created_at>seen[m.conversation_id]).reverse().slice(0,8).map(mk),recent:ms.slice(0,3).map(mk)}}
+async function readOut(intent,id,my,alive){const P=PHR[id]||null;const S2=(t)=>{logLine(t);return speak(t,id,alive)};say(T('vread'));
+ if(/^ar|^tn/.test(id)&&'speechSynthesis'in window&&speechSynthesis.getVoices().length&&!pickVoice('ar-SA'))logLine(T('vnoar'));
+ if(intent==='msgs'){const d=await collectMsgs();if(!alive())return;const list=d.unread.length?d.unread:d.recent;
+  if(!list.length){await S2(P?P.noAny:'—');say(T('vdone'));return}
+  if(P)await S2(d.unread.length?P.count(d.unread.length):P.noneNew);
+  for(const m of list){if(!alive())return;await S2((P?P.from+' ':'')+(m.name||'—'));if(!alive())return;await S2(m.body);await sleep(250)}
+  const s=LS.get('cp.seen',{});list.forEach(m=>{if(!s[m.cid]||m.at>s[m.cid])s[m.cid]=m.at});LS.set('cp.seen',s)}
+ else{const js=await rest('jobs','published=eq.true&order=created_at.desc&limit=5&select=title,company,city');if(!alive())return;
+  if(!js.length){await S2(P?P.noJobs:'—');say(T('vdone'));return}
+  if(P)await S2(P.jobs(js.length));
+  for(const j of js){if(!alive())return;await S2([j.title,j.company,j.city].filter(Boolean).join(', '));await sleep(250)}}
+ if(alive())say(T('vdone'))}
+async function askLang(alive){const P=PHR[VS.cmd]||PHR.fr;say(P.ask);let over=false;const pick=new Promise(r=>{VS.pickRes=r});
+ const voice=(async()=>{await speak(P.ask,VS.cmd,()=>alive()&&!over);if(over||!alive())return null;const r=await listen(vl(VS.cmd).r,7000);return r&&typeof r==='string'?langOf(r):null})();
+ const L=await Promise.race([pick,voice]);over=true;VS.pickRes=null;try{speechSynthesis.cancel()}catch(e){}try{VS.rec&&VS.rec.abort()}catch(e){}return L||VS.lang}
+async function voiceRun(typed){const my=++VS.gen;try{speechSynthesis.cancel()}catch(e){}if(VS.log)VS.log.textContent='';const alive=()=>my===VS.gen&&VS.st&&VS.st.isConnected;let p=null;
+ try{
+  if(typed){p=parse(typed);if(p.stop){stopAll();say(T('vdone'));return}}
+  else{if(!SR){say(T('vunsup'));return}
+   for(const id of [...new Set([VS.cmd,'fr','tn','en'])].slice(0,3)){if(!alive())return;say(T('vlisten')+' — '+vl(id).n);const r=await listen(vl(id).r,9000);if(!alive())return;
+    if(r&&r.err){say(T('vperm'));return}
+    if(typeof r==='string'){const q=parse(r);if(q.stop){stopAll();say(T('vdone'));return}if(q.intent){p=q;VS.cmd=id;LS.set('cp.vcmd',id);break}logLine('« '+r.split(' | ')[0]+' »')}
+    say(T('vnoint'));await sleep(1500)}}
+  if(!p||!p.intent){say(T('vnoint'));return}
+  const L=p.lang||await askLang(alive);if(!alive())return;VS.lang=L;LS.set('cp.vlang',L);if(VS.redraw)VS.redraw();
+  await readOut(p.intent,L,my,alive)}
+ catch(e){if(alive())say(e.message||T('err'))}}
+function micSvg(){const v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('width','26');v.setAttribute('height','26');v.setAttribute('fill','none');v.setAttribute('stroke','currentColor');v.setAttribute('stroke-width','2');v.setAttribute('stroke-linecap','round');v.innerHTML='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>';return v}
+function openVoice(){
+ VS.st=el('p',{class:'mut',style:'min-height:44px;margin:0 0 8px'},SR?T('vsay'):T('vunsup'));VS.log=el('div',{class:'vlog'});
+ const chips=el('div',{class:'vchips'});const other=el('select',{'aria-label':T('vother')});
+ VS.redraw=()=>{chips.textContent='';VL.forEach(l=>chips.appendChild(el('button',{class:'vchip'+(VS.lang===l.id?' on':''),on:{click:()=>{VS.lang=l.id;LS.set('cp.vlang',l.id);VS.redraw();if(VS.pickRes){VS.pickRes(l.id);VS.pickRes=null}}}},l.n)));other.value=VS.lang.startsWith('x:')?VS.lang:''};
+ other.appendChild(el('option',{value:''},T('vother')+' …'));
+ try{const dn=new Intl.DisplayNames([LANG],{type:'language'});const seenL=new Set();(window.speechSynthesis?speechSynthesis.getVoices():[]).forEach(v=>{const c=v.lang.replace('_','-');if(seenL.has(c))return;seenL.add(c);let n=c;try{n=dn.of(c)||c}catch(e){}other.appendChild(el('option',{value:'x:'+c},n+' ('+c+')'))})}catch(e){}
+ other.onchange=()=>{if(other.value){VS.lang=other.value;LS.set('cp.vlang',VS.lang);VS.redraw();if(VS.pickRes){VS.pickRes(VS.lang);VS.pickRes=null}}};
+ const mic=el('button',{class:'btn vbig','aria-label':T('vmic'),on:{click:()=>voiceRun()}},micSvg(),' '+T('vmic'));
+ const ti=el('input',{placeholder:T('vtype'),maxLength:200,autocomplete:'off'});const go=()=>{const v=ti.value.trim();if(v){ti.value='';voiceRun(v)}};ti.onkeydown=e=>{if(e.key==='Enter')go()};
+ const sp=el('select',{'aria-label':T('vspeed')},[[0.8,'vslow'],[0.95,'vnorm'],[1.15,'vfast']].map(([v,k])=>el('option',{value:v,selected:Math.abs(VS.rate-v)<.01},T('vspeed')+' : '+T(k))));sp.onchange=()=>{VS.rate=+sp.value;LS.set('cp.vrate',VS.rate)};
+ modal(T('vtitle'),VS.st,mic,el('div',{class:'row',style:'margin-top:10px'},ti,el('button',{class:'btn sm',on:{click:go}},T('vgo'))),el('b',{style:'display:block;margin:12px 0 6px'},T('vlangq')),chips,el('div',{class:'row',style:'margin-top:8px'},other,sp),VS.log,el('div',{class:'btns'},el('button',{class:'btn sec',on:{click:()=>{stopAll();say(T('vdone'))}}},T('vstop'))));
+ VS.redraw();const h=document.querySelector('#modal .sheet .btns:last-child .gray');if(h)h.addEventListener('click',stopAll)}
+$('lang').addEventListener('click',()=>{VS.cmd=LANG==='ar'?'tn':LANG;VS.lang=LANG;LS.set('cp.vcmd',VS.cmd);LS.set('cp.vlang',VS.lang)});$('mic').appendChild(micSvg());$('mic').onclick=openVoice;
+if('speechSynthesis'in window){try{speechSynthesis.getVoices();speechSynthesis.addEventListener('voiceschanged',()=>{})}catch(e){}}
+
+/* ============ ASSISTANT IA INTÉGRÉ (règles, hors connexion, sans coût) ============ */
+Object.assign(I18N.fr,{ai:'Assistant IA',ai_offer:'Offre',ai_cv:'CV et profil',ai_search:'Recherche',ai_note:"Il rédige à partir de ce que vous saisissez. Rien n'est inventé. Relisez avant de publier.",ai_mis_ph:'Missions (une par ligne)',ai_exp_ph:'Expérience demandée (ex. 2 ans en vente)',ai_adv_ph:'Avantages (un par ligne)',ai_gen:'Rédiger',ai_copy:'Copier',ai_copied:'Copié',ai_use:'Utiliser pour publier',w_missions:'Ajoutez 3 missions ou plus.',w_skills:'Ajoutez 3 compétences ou plus.',w_contract:'Précisez le type de contrat.',w_city:'Précisez la ville.',w_short:'Texte court : visez 600 caractères ou plus.',w_disc:'Évitez les critères d’âge, de sexe ou de situation familiale.',w_ok:'Offre complète.',ai_score:'Score du profil',c_head:'Titre professionnel',c_about:'Texte « À propos » (150 caractères ou plus)',c_sk5:'5 compétences ou plus',c_sk8:'8 compétences ou plus',c_lang:'2 langues ou plus',c_city:'Ville',c_exp:'Une expérience ou plus',c_exp2:'Deux expériences ou plus',c_desc:'Chaque expérience est décrite',ai_about:'Texte « À propos »',ai_apply:'Appliquer à mon profil',ai_target:'Cibler une offre',ai_pick:'Choisir une offre',ai_have:'Touchez seulement les compétences que vous avez :',ai_cvfull:'Mon CV (PDF)',ai_cvjob:'CV pour cette offre',ai_q:'Ex. : vendeur à Sousse CDI excel',ai_jobs:'Offres',ai_people:'Profils',ai_go:'Chercher',ai_none:'Aucun résultat. Essayez moins de mots.',ai_noexp:'Ajoutez une expérience dans votre profil pour générer le texte.'});
+Object.assign(I18N.en,{ai:'AI assistant',ai_offer:'Job post',ai_cv:'CV and profile',ai_search:'Search',ai_note:'It writes from what you type. Nothing is invented. Review before publishing.',ai_mis_ph:'Responsibilities (one per line)',ai_exp_ph:'Experience required (e.g. 2 years in sales)',ai_adv_ph:'Benefits (one per line)',ai_gen:'Write',ai_copy:'Copy',ai_copied:'Copied',ai_use:'Use to publish',w_missions:'Add 3 or more responsibilities.',w_skills:'Add 3 or more skills.',w_contract:'Specify the contract type.',w_city:'Specify the city.',w_short:'Short text: aim for 600 characters or more.',w_disc:'Avoid criteria about age, gender or family status.',w_ok:'Complete job post.',ai_score:'Profile score',c_head:'Professional headline',c_about:'About text (150 characters or more)',c_sk5:'5 skills or more',c_sk8:'8 skills or more',c_lang:'2 languages or more',c_city:'City',c_exp:'One experience or more',c_exp2:'Two experiences or more',c_desc:'Every experience is described',ai_about:'About text',ai_apply:'Apply to my profile',ai_target:'Target a job',ai_pick:'Choose a job',ai_have:'Tap only the skills you have:',ai_cvfull:'My CV (PDF)',ai_cvjob:'CV for this job',ai_q:'E.g.: salesperson in Sousse CDI excel',ai_jobs:'Jobs',ai_people:'People',ai_go:'Search',ai_none:'No result. Try fewer words.',ai_noexp:'Add an experience to your profile to generate the text.'});
+Object.assign(I18N.ar,{ai:'المساعد الذكي',ai_offer:'عرض عمل',ai_cv:'السيرة والملف',ai_search:'بحث',ai_note:'يكتب انطلاقا مما تدخله. لا يضيف أي معلومة من عنده. راجع قبل النشر.',ai_mis_ph:'المهام (واحدة في كل سطر)',ai_exp_ph:'الخبرة المطلوبة (مثلا سنتان في البيع)',ai_adv_ph:'المزايا (واحدة في كل سطر)',ai_gen:'اكتب',ai_copy:'نسخ',ai_copied:'تم النسخ',ai_use:'استعمل للنشر',w_missions:'أضف 3 مهام أو أكثر.',w_skills:'أضف 3 مهارات أو أكثر.',w_contract:'حدّد نوع العقد.',w_city:'حدّد المدينة.',w_short:'النص قصير: استهدف 600 حرف أو أكثر.',w_disc:'تجنب شروط السن أو الجنس أو الحالة العائلية.',w_ok:'العرض مكتمل.',ai_score:'نقاط الملف',c_head:'المسمى المهني',c_about:'نص «نبذة» (150 حرفا أو أكثر)',c_sk5:'5 مهارات أو أكثر',c_sk8:'8 مهارات أو أكثر',c_lang:'لغتان أو أكثر',c_city:'المدينة',c_exp:'خبرة واحدة أو أكثر',c_exp2:'خبرتان أو أكثر',c_desc:'كل خبرة موصوفة',ai_about:'نص «نبذة»',ai_apply:'طبّق على ملفي',ai_target:'استهدف عرضا',ai_pick:'اختر عرضا',ai_have:'المس فقط المهارات التي تملكها:',ai_cvfull:'سيرتي الذاتية (PDF)',ai_cvjob:'سيرة لهذا العرض',ai_q:'مثال: بائع في سوسة CDI excel',ai_jobs:'العروض',ai_people:'الأشخاص',ai_go:'ابحث',ai_none:'لا توجد نتيجة. جرّب كلمات أقل.',ai_noexp:'أضف خبرة إلى ملفك لإنشاء النص.'});
+const OW={fr:{rec:'recrute',mis:'Missions',prof:'Profil recherché',skl:'Compétences',off:'Nous offrons',how:'Pour postuler : envoyez votre candidature depuis CarthagePro.',hf:' (H/F)'},en:{rec:'is hiring',mis:'Responsibilities',prof:'Profile',skl:'Skills',off:'What we offer',how:'To apply, send your application through CarthagePro.',hf:''},ar:{rec:'تُوظّف',mis:'المهام',prof:'الملف المطلوب',skl:'المهارات',off:'ما نقدمه',how:'للترشح، أرسل ترشحك عبر CarthagePro.',hf:''}};
+function lines(s){return String(s||'').split('\n').map(x=>x.trim()).filter(Boolean)}
+function offerText(L,v){const W=OW[L]||OW.fr,ms=lines(v.m),adv=lines(v.adv),sk=list(v.sk);const o=[];
+ o.push((v.co?v.co+' '+W.rec+' : ':'')+v.t+W.hf+(v.ct?' — '+v.ct:'')+(v.ci?' — '+v.ci:'')+'.');
+ if(ms.length){o.push('');o.push(W.mis);ms.forEach(x=>o.push('• '+x))}
+ if(sk.length||v.x){o.push('');o.push(W.prof);if(v.x)o.push('• '+v.x);if(sk.length)o.push('• '+W.skl+' : '+sk.join(', '))}
+ if(adv.length){o.push('');o.push(W.off);adv.forEach(x=>o.push('• '+x))}
+ o.push('');o.push(W.how);return o.join('\n')}
+const DISC=kw(['jeune','age','ans maximum','celibataire','sexe','homme','femme','photo','male','female','single','ذكر','انثي','انثى','عزباء','عزب']);
+function offerChecks(text,v){const w=[];if(lines(v.m).length<3)w.push('w_missions');if(list(v.sk).length<3)w.push('w_skills');if(!v.ct)w.push('w_contract');if(!v.ci)w.push('w_city');if(text.length<600)w.push('w_short');if(hasK(an(text),DISC))w.push('w_disc');return w.length?w:['w_ok']}
+function tabOffer(){const d=LS.get('cp.aioffer',{});const f={t:el('input',{value:d.t||'',maxLength:120,placeholder:T('jobtitle')}),co:el('input',{value:d.co||ME.full_name,maxLength:100}),ci:el('input',{value:d.ci||ME.city||'',placeholder:T('city')}),ct:el('input',{value:d.ct||'CDI'}),sk:el('input',{value:d.sk||'',placeholder:'Excel, vente, anglais'}),m:el('textarea',{style:'min-height:90px',placeholder:T('ai_mis_ph')}),x:el('input',{value:d.x||'',placeholder:T('ai_exp_ph')}),adv:el('textarea',{style:'min-height:60px',placeholder:T('ai_adv_ph')})};f.m.value=d.m||'';f.adv.value=d.adv||'';
+ const lg=el('select',null,['fr','en','ar'].map(l=>el('option',{value:l,selected:l===LANG},l.toUpperCase())));const out=el('textarea',{style:'min-height:230px',maxLength:5000});const warn=el('div',{class:'mut',style:'margin-top:6px'});
+ const val=()=>({t:f.t.value.trim(),co:f.co.value.trim(),ci:f.ci.value.trim(),ct:f.ct.value.trim(),sk:f.sk.value,m:f.m.value,x:f.x.value.trim(),adv:f.adv.value});
+ const chk=()=>{warn.textContent='';offerChecks(out.value,val()).forEach(k=>warn.appendChild(el('div',null,(k==='w_ok'?'✓ ':'⚠ ')+T(k))))};
+ const gen=()=>{const v=val();if(!v.t){toast(T('jobtitle'));return}LS.set('cp.aioffer',v);out.value=offerText(lg.value,v);chk()};out.oninput=chk;
+ return el('div',{class:'card'},f.t,el('div',{class:'row',style:'margin-top:8px'},f.co,f.ci),el('div',{class:'row',style:'margin-top:8px'},f.ct,lg),el('div',{style:'margin-top:8px'},f.sk),el('div',{style:'margin-top:8px'},f.m),el('div',{style:'margin-top:8px'},f.x),el('div',{style:'margin-top:8px'},f.adv),el('div',{class:'btns'},el('button',{class:'btn',on:{click:gen}},'✦ '+T('ai_gen'))),el('div',{class:'sep'}),out,warn,
+  el('div',{class:'btns'},el('button',{class:'btn sec',on:{click:async()=>{try{await navigator.clipboard.writeText(out.value);toast(T('ai_copied'))}catch(e){out.select()}}}},T('ai_copy')),el('button',{class:'btn',on:{click:()=>{const v=val();if(!out.value.trim()){gen();if(!out.value.trim())return}LS.set('cp.postdraft',{t:v.t,co:v.co,ci:v.ci,ct:v.ct,sk:v.sk,d:out.value});location.hash='#/post'}}},T('ai_use'))))}
+function profChecks(me,exps){const sk=(me.skills||[]).length,lg=(me.languages||[]).length,ab=(me.about||'').length;
+ return[['c_head',(me.headline||'').length>=10,10],['c_about',ab>=150,15],['c_sk5',sk>=5,15],['c_sk8',sk>=8,10],['c_lang',lg>=2,lg>=1?10:10],['c_city',!!me.city,5],['c_exp',exps.length>=1,15],['c_exp2',exps.length>=2,5],['c_desc',exps.length>0&&exps.every(x=>(x.description||'').length>=30),15]]}
+function aboutText(L,me,exps){if(!exps.length)return '';const now=Date.now(),first=Math.min(...exps.map(x=>new Date(x.start_date).getTime())),y=Math.floor((now-first)/31557600000),last=exps[0],sk=(me.skills||[]).slice(0,6),lg=me.languages||[];const p=[];
+ if(L==='en'){if(me.headline)p.push(me.headline+(me.city?', based in '+me.city:'')+'.');if(y>=1)p.push(y+(y===1?' year':' years')+' of experience.');p.push('Latest role: '+last.title+' at '+last.company+'.');if(sk.length)p.push('Key skills: '+sk.join(', ')+'.');if(lg.length)p.push('Languages: '+lg.join(', ')+'.')}
+ else if(L==='ar'){if(me.headline)p.push(me.headline+(me.city?'، مقيم في '+me.city:'')+'.');if(y>=1)p.push('خبرة '+y+(y>2&&y<11?' سنوات':' سنة')+'.');p.push('آخر منصب: '+last.title+' في '+last.company+'.');if(sk.length)p.push('أهم المهارات: '+sk.join('، ')+'.');if(lg.length)p.push('اللغات: '+lg.join('، ')+'.')}
+ else{if(me.headline)p.push(me.headline+(me.city?', basé(e) à '+me.city:'')+'.');if(y>=1)p.push(y+(y===1?' an':' ans')+" d'expérience.");p.push('Dernier poste : '+last.title+' chez '+last.company+'.');if(sk.length)p.push('Compétences clés : '+sk.join(', ')+'.');if(lg.length)p.push('Langues : '+lg.join(', ')+'.')}
+ return p.join(' ')}
+async function tabCV(){const exps=await rest('experiences','user_id=eq.'+ME.id+'&order=start_date.desc&select=*');const jobs=await rest('jobs','published=eq.true&order=created_at.desc&limit=100&select=*');const root=el('div');
+ const ch=profChecks(ME,exps),tot=ch.reduce((a,c)=>a+(c[1]?c[2]:0),0);
+ const sc=el('div',{class:'card'},el('h3',null,T('ai_score')+' : '+tot+' / 100'),ch.map(c=>el('div',null,(c[1]?'✓ ':'✗ ')+T(c[0])+(c[1]?'':' (+'+c[2]+')'))),el('div',{class:'btns'},el('button',{class:'btn sec',on:{click:()=>location.hash='#/me'}},T('me'))));
+ const lg=el('select',null,['fr','en','ar'].map(l=>el('option',{value:l,selected:l===LANG},l.toUpperCase())));const ab=el('textarea',{style:'min-height:120px',maxLength:1500});const mk=()=>{ab.value=aboutText(lg.value,ME,exps)||'';if(!ab.value)toast(T('ai_noexp'))};lg.onchange=mk;ab.value=aboutText(LANG,ME,exps);
+ const ap=el('div',{class:'card'},el('h3',null,T('ai_about')),el('div',{class:'row'},lg,el('button',{class:'btn sec sm',on:{click:mk}},'✦ '+T('ai_gen'))),el('div',{style:'margin-top:8px'},ab),el('div',{class:'btns'},el('button',{class:'btn',on:{click:async()=>{if(!ab.value.trim())return;try{await rest('profiles','id=eq.'+ME.id,{method:'PATCH',prefer:'return=minimal',body:{about:ab.value.trim().slice(0,1500)}});await loadMe();toast(T('saved'))}catch(e){toast(e.message)}}}},T('ai_apply')),el('button',{class:'btn sec',on:{click:()=>printHTML(cvHTML(ME,exps,null,S.user.email))}},T('ai_cvfull'))));
+ const tg=el('div',{class:'card'},el('h3',null,T('ai_target')));const sel=el('select',null,el('option',{value:''},T('ai_pick')),jobs.map(j=>el('option',{value:j.id},j.title+(j.company?' — '+j.company:''))));const box=el('div',{style:'margin-top:8px'});
+ const showJob=()=>{box.textContent='';const j=jobs.find(x=>x.id===sel.value);if(!j)return;const c=compat(j,ME);if(!c){box.appendChild(el('p',{class:'mut'},T('fillprofile')));return}box.appendChild(el('div',null,scoreChip(c)));
+  if(c.missing.length){box.appendChild(el('p',{class:'mut'},T('ai_have')));box.appendChild(el('div',{class:'chips'},c.missing.map(s=>el('button',{class:'vchip',on:{click:async()=>{try{await rest('profiles','id=eq.'+ME.id,{method:'PATCH',prefer:'return=minimal',body:{skills:[...(ME.skills||[]),s].slice(0,40)}});await loadMe();showJob()}catch(e){toast(e.message)}}}},'+ '+s))))}
+  box.appendChild(el('div',{class:'btns'},el('button',{class:'btn',on:{click:()=>printHTML(cvHTML(ME,exps,c,S.user.email))}},T('ai_cvjob')),el('button',{class:'btn sec',on:{click:()=>location.hash='#/job/'+j.id}},T('apply'))))};
+ sel.onchange=showJob;tg.append(sel,box);root.append(sc,ap,tg);return root}
+const CITIES=[['Tunis','tunis','تونس'],['Ariana','ariana','اريانه'],['Ben Arous','ben arous','بن عروس'],['Manouba','manouba','منوبه'],['Nabeul','nabeul','نابل'],['Hammamet','hammamet','الحمامات'],['Zaghouan','zaghouan','زغوان'],['Bizerte','bizerte','بنزرت'],['Béja','beja','باجه'],['Jendouba','jendouba','جندوبه'],['Le Kef','kef','الكاف'],['Siliana','siliana','سليانه'],['Sousse','sousse','سوسه'],['Monastir','monastir','المنستير'],['Mahdia','mahdia','المهديه'],['Sfax','sfax','صفاقس'],['Kairouan','kairouan','القيروان'],['Kasserine','kasserine','القصرين'],['Sidi Bouzid','sidi bouzid','سيدي بوزيد'],['Gabès','gabes','قابس'],['Médenine','medenine','مدنين'],['Djerba','djerba','جربه'],['Tataouine','tataouine','تطاوين'],['Gafsa','gafsa','قفصه'],['Tozeur','tozeur','توزر'],['Kébili','kebili','قبلي'],['La Marsa','marsa','المرسي'],['Lac','lac 1','lac 2','البحيرة']];
+const CONTRACTS=[['CDI','cdi'],['CDD','cdd'],['Stage','stage','تربص'],['Freelance','freelance','free lance'],['Alternance','alternance']];
+const SLANG=[['Arabe','arabe','arabic','عربي'],['Français','francais','french','فرنسي'],['Anglais','anglais','english','انجليزي'],['Italien','italien','italian','ايطالي'],['Allemand','allemand','german','الماني']];
+const STOPW=kw(['je','cherche','recherche','un','une','de','du','des','a','en','dans','pour','le','la','les','et','offre','offres','emploi','emplois','poste','postes','job','jobs','work','looking','for','in','at','the','an','profil','profils','candidat','candidats','avec','sur','ابحث','عن','في','على','خدمه','شغل','وظيفه','وظايف','نحب','نلوج','نحتاج','محتاج']);
+function wmatch(t,v){return new RegExp('(^| )'+(/[؀-ۿ]/.test(v)?'[بل]?':'')+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'( |$)').test(t)}
+function parseSearch(q){let t=an(q);const o={city:null,contract:null,langs:[],kws:[]};
+ const take=(arr,fn)=>{for(const r of arr)for(const v of r.slice(1))if(wmatch(t,v)){fn(r[0]);t=(' '+t+' ').replace(new RegExp(' [بل]?'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' ','g'),' ').trim();return}};
+ take(CITIES,n=>{if(!o.city)o.city=n});take(CONTRACTS,n=>{if(!o.contract)o.contract=n});
+ for(const r of SLANG){for(const v of r.slice(1))if(wmatch(t,v)){o.langs.push(r[0]);break}}
+ o.kws=t.split(' ').filter(w=>w.length>1&&!STOPW.includes(w));return o}
+const SYN=[['vendeur','vendeuse','vente','seller','sales','salesperson','بائع','بياع'],['comptable','comptabilite','accountant','accounting','محاسب','محاسبة'],['chauffeur','driver','سائق','سواق'],['caissier','caissiere','cashier','قابض','قابضة'],['serveur','serveuse','waiter','نادل','نادلة'],['cuisinier','cuisiniere','cook','طباخ'],['infirmier','infirmiere','nurse','ممرض','ممرضة'],['informatique','developpeur','developer','مطور','معلوماتية'],['secretaire','secretary','كاتب','كاتبة'],['electricien','electrician','كهربائي'],['plombier','plumber','سباك'],['mecanicien','mechanic','ميكانيكي'],['ingenieur','engineer','مهندس'],['enseignant','professeur','teacher','معلم','استاذ'],['commercial','commerciale','تجاري'],['gerant','manager','responsable','مسير','مدير'],['magasinier','warehouse','storekeeper','مخزن'],['livreur','delivery','موزع','توصيل'],['boucher','butcher','جزار'],['boulanger','baker','خباز'],['coiffeur','coiffeuse','hairdresser','حلاق'],['securite','security','حارس'],['marketing','تسويق'],['rh','recrutement','hr','موارد بشرية']].map(g=>g.map(an));
+const alts=w=>SYN.find(g=>g.includes(w))||[w];
+const hitW=(h,a)=>a.some(x=>x.length<=3?(' '+h+' ').includes(' '+x+' '):h.includes(x));
+async function tabSearch(){const root=el('div',{class:'card'});const mode=LS.get('cp.aimode','jobs');const q=el('input',{placeholder:T('ai_q'),maxLength:200,value:LS.get('cp.aiq','')});const res=el('div',{style:'margin-top:10px'});
+ const tb=el('div',{class:'tabs'},[['jobs','ai_jobs'],['people','ai_people']].map(([k,l])=>el('button',{class:(LS.get('cp.aimode','jobs')===k)?'on':'',on:{click:()=>{LS.set('cp.aimode',k);tb.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',(i===0)===(k==='jobs')));run()}}},T(l))));
+ const hit=(hay,kws)=>kws.filter(k=>hitW(hay,alts(k)));
+ const run=async()=>{const m=LS.get('cp.aimode','jobs');LS.set('cp.aiq',q.value);const p=parseSearch(q.value);res.textContent='';res.appendChild(el('div',{class:'empty'},'…'));let rows=[];
+  try{if(m==='jobs'){const js=await rest('jobs','published=eq.true&order=created_at.desc&limit=300&select=*');js.forEach(j=>{if(p.city&&!norm(j.city).includes(norm(p.city)))return;if(p.contract&&!norm(j.contract_type).includes(norm(p.contract)))return;const h=an([j.title,j.company,j.description,(j.skills||[]).join(' ')].join(' '));const k=hit(h,p.kws.concat(p.langs.map(an)));if((p.kws.length||p.langs.length)&&!k.length)return;rows.push({k,s:k.length,c:compat(j,ME),n:j})});
+    rows.sort((a,b)=>b.s-a.s||((b.c?b.c.score:-1)-(a.c?a.c.score:-1)));res.textContent='';rows.slice(0,30).forEach(r=>res.appendChild(el('div',{class:'card link',on:{click:()=>location.hash='#/job/'+r.n.id}},el('b',null,r.n.title),el('div',{class:'mut'},[r.n.company,r.n.city,r.n.contract_type].filter(Boolean).join(' · ')),r.k.length?el('div',{class:'chips'},r.k.map(x=>el('span',{class:'chip'},x))):null,r.c?el('div',null,scoreChip(r.c)):null)))}
+   else{const ps=await rest('profiles','order=created_at.desc&limit=300&select=id,full_name,headline,city,skills,languages,about');ps.forEach(x=>{if(x.id===ME.id)return;if(p.city&&!norm(x.city).includes(norm(p.city)))return;if(p.langs.length&&!p.langs.every(l=>(x.languages||[]).some(y=>norm(y)===norm(l))))return;const h=an([x.headline,(x.skills||[]).join(' '),x.about].join(' '));const k=hit(h,p.kws);if(p.kws.length&&!k.length)return;rows.push({k,s:k.length,n:x})});
+    rows.sort((a,b)=>b.s-a.s);res.textContent='';rows.slice(0,30).forEach(r=>res.appendChild(el('div',{class:'card link',on:{click:()=>location.hash='#/user/'+r.n.id}},el('div',{class:'person'},el('div',{class:'av'},initials(r.n.full_name)),el('div',{class:'t'},el('b',null,r.n.full_name),el('span',{class:'mut'},[r.n.headline,r.n.city].filter(Boolean).join(' · ')))),r.k.length?el('div',{class:'chips'},r.k.map(x=>el('span',{class:'chip'},x))):null)))}
+   if(!rows.length){res.textContent='';res.appendChild(el('div',{class:'empty'},T('ai_none')))}}catch(e){res.textContent=e.message}};
+ q.onkeydown=e=>{if(e.key==='Enter')run()};
+ const mic=SR?el('button',{class:'btn sec sm','aria-label':T('vmic'),on:{click:async()=>{const r=await listen(vl(VS.cmd).r,9000);if(typeof r==='string'){q.value=r.split(' | ')[0];run()}}}},micSvg()):null;
+ root.append(tb,el('div',{class:'row'},q,mic,el('button',{class:'btn sm',on:{click:run}},T('ai_go'))),res);return root}
+async function viewAI(){let tab=LS.get('cp.aitab','offer');const root=el('div');
+ const draw=async()=>{root.textContent='';root.appendChild(el('div',{class:'tabs'},[['offer','ai_offer'],['cv','ai_cv'],['search','ai_search']].map(([k,l])=>el('button',{class:tab===k?'on':'',on:{click:()=>{tab=k;LS.set('cp.aitab',k);draw()}}},T(l)))));root.appendChild(el('p',{class:'mut'},T('ai_note')));
+  try{root.appendChild(await({offer:tabOffer,cv:tabCV,search:tabSearch}[tab]||tabOffer)())}catch(e){root.appendChild(el('div',{class:'card'},e.message))}};
+ await draw();V(el('h2',{style:'margin:0 0 8px'},'✦ '+T('ai')),root)}
+
+function netState(){const o=$('offline');o.textContent=T('offline');o.classList.toggle('hidden',navigator.onLine)}
+window.addEventListener('online',netState);window.addEventListener('offline',netState);netState();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+route();
+</script>
+</body>
+</html>
