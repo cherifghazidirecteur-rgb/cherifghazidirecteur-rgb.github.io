@@ -8,4 +8,14 @@
       "BA:B7:7F:02:FA:39:ED:87:7D:C8:87:74:73:C4:9D:78:67:D3:1D:9F:F8:15:48:30:0F:46:E4:F4:38:F2:46:A4"
     ]
   }
+},
+{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "tn.carthagepro.app",
+    "sha256_cert_fingerprints": [
+      "BA:FF:D6:59:F4:D4:E2:95:31:64:64:DC:FB:E7:E2:05:81:23:34:BB:54:B7:C8:8D:B9:6D:02:43:85:C2:20:22"
+    ]
+  }
 }]
