@@ -205,7 +205,7 @@ function viewAuth(){let mode='login';const root=el('div');
   root.append(el('div',{class:'hero'},star(56,'#0f9aa6','#f6efe2'),el('h2',null,T('welcome')),el('div',{class:'mut'},T('sub'))),
    el('div',{class:'card'},el('div',{class:'tabs'},el('button',{class:mode==='login'?'on':'',on:{click:()=>{mode='login';draw()}}},T('login')),el('button',{class:mode==='signup'?'on':'',on:{click:()=>{mode='signup';draw()}}},T('signup'))),
    mode==='signup'?[el('label',null,T('name')),nm]:null,el('label',null,T('email')),em,el('label',null,T('pass')),pw,el('div',{class:'btns'},go)),
-   !DEFAULT_CFG.url?el('p',{class:'mut',style:'text-align:center'},el('a',{href:'#',on:{click:e=>{e.preventDefault();CFG={url:'',key:''};LS.del('cp.cfg');route()}}},T('setup'))):null)};
+   !DEFAULT_CFG.url?el('p',{class:'mut',style:'text-align:center'},el('a',{href:'#',on:{click:e=>{e.preventDefault();CFG={url:'',key:''};LS.del('cp.cfg');route()}}},T('setup'))):[])};
  draw();V(root);
 }
 
