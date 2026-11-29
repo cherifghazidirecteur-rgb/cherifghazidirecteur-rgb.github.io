@@ -1,21 +1,23 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "tn.affichesetiquettes.app",
-    "sha256_cert_fingerprints": [
-      "6C:BD:F9:AE:A8:B4:45:16:C3:C2:26:9F:5C:AF:5C:1D:B9:13:D4:B3:77:84:21:4A:B8:AE:37:B9:67:5B:55:D4",
-      "BA:B7:7F:02:FA:39:ED:87:7D:C8:87:74:73:C4:9D:78:67:D3:1D:9F:F8:15:48:30:0F:46:E4:F4:38:F2:46:A4"
-    ]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tn.affichesetiquettes.app",
+      "sha256_cert_fingerprints": [
+        "6C:BD:F9:AE:A8:B4:45:16:C3:C2:26:9F:5C:AF:5C:1D:B9:13:D4:B3:77:84:21:4A:B8:AE:37:B9:67:5B:55:D4",
+        "BA:B7:7F:02:FA:39:ED:87:7D:C8:87:74:73:C4:9D:78:67:D3:1D:9F:F8:15:48:30:0F:46:E4:F4:38:F2:46:A4"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tn.carthagepro.app",
+      "sha256_cert_fingerprints": [
+        "4B:DA:EC:B7:74:AC:ED:07:CD:1A:9B:24:6E:53:F2:79:CA:3F:0D:A9:EE:C0:9E:D6:BA:CA:D9:8E:D5:69:B2:1F"
+      ]
+    }
   }
-},
-{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "tn.carthagepro.app",
-    "sha256_cert_fingerprints": [
-      "BA:FF:D6:59:F4:D4:E2:95:31:64:64:DC:FB:E7:E2:05:81:23:34:BB:54:B7:C8:8D:B9:6D:02:43:85:C2:20:22"
-    ]
-  }
-}]
+]
