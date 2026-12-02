@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2b3a">
+<title>Équipe IA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f2ee;--card:#fff;--ink:#14161a;--soft:#5b6068;--line:#dcd8d0;--nav:#1d2b3a;--acc:#c8371e;--ok:#1f7a45;--ko:#b3261e;--warn:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2026;--ink:#ecebe8;--soft:#a4a9b0;--line:#30363e;--warn:#3a3220}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--nav);color:#f4f2ee;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{width:30px;height:30px;border-radius:8px}
+header h1{font-size:19px;margin:0;flex:1}
+#keyState{font-size:13px;opacity:.85}
+main{padding:14px 14px 96px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{min-height:46px;padding:10px 14px;border:0;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;background:var(--line);color:var(--ink)}
+button.main{background:var(--acc);color:#fff;width:100%;font-size:17px;margin-top:14px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.row>button{flex:1}
+.check{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px}
+.check input{width:22px;height:22px;flex:none}
+.hint{font-size:13px;color:var(--soft);margin-top:6px}
+.warn{background:var(--warn);border-color:transparent;font-size:14px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{flex:1;min-height:40px;background:transparent;font-weight:500}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:700}
+.agent{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.agent:last-child{border:0}
+.st{font-size:13px;color:var(--soft);text-align:right}
+.st.ok{color:var(--ok)}.st.ko{color:var(--ko)}.st.run{color:var(--acc)}
+#final{white-space:pre-wrap;line-height:1.55}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{font-weight:600;cursor:pointer;min-height:30px}
+.out{white-space:pre-wrap;font-size:15px;margin-top:8px;color:var(--ink)}
+.small{font-size:13px;color:var(--soft)}
+.hist{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.hist:last-child{border:0}
+.hist b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:transparent;border-radius:0;min-height:58px;font-size:14px;color:var(--soft)}
+nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+.view{display:none}.view.on{display:block}
+a{color:var(--acc)}
+@media(prefers-reduced-motion:no-preference){.st.run::after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--acc);animation:p 1s infinite}@keyframes p{50%{opacity:.2}}}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><h1>Équipe IA</h1><span id="keyState"></span></header>
+<main>
+
+<section class="view on" id="v-team">
+  <div class="card">
+    <label for="q">Demande</label>
+    <textarea id="q" placeholder="Ex. : analyse l'évolution des ventes par magasin et propose 3 actions."></textarea>
+    <label for="d">Données (facultatif)</label>
+    <textarea id="d" placeholder="Colle un tableau ou des chiffres, ou importe un fichier."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="btnFile" type="button">Importer un fichier</button>
+      <button id="btnClear" type="button">Vider</button>
+    </div>
+    <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" hidden>
+    <div id="fileMsg" class="hint"></div>
+    <label for="r">Résultat à contrôler (facultatif)</label>
+    <input id="r" placeholder="Ex. : +13,6 % soit +150 000 DT">
+    <label>Mode</label>
+    <div class="seg" id="mode">
+      <button type="button" data-m="fast">Rapide · 2 IA</button>
+      <button type="button" data-m="full" class="on">Complet · 3 IA</button>
+    </div>
+    <div class="check"><input type="checkbox" id="mask" checked><label for="mask" style="margin:0;font-weight:400">Masquer comptes, RIB, CIN, téléphones et e-mails</label></div>
+    <button class="main" id="btnGo" type="button">Lancer l'équipe</button>
+  </div>
+
+  <div class="card" id="progress" hidden>
+    <h2>Avancement</h2>
+    <div id="agents"></div>
+  </div>
+
+  <div class="card" id="result" hidden>
+    <h2>Résultat final</h2>
+    <div id="final"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnCopy" type="button">Copier</button>
+      <button id="btnShare" type="button">Partager</button>
+    </div>
+    <div id="copyMsg" class="hint"></div>
+    <div id="details" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card warn">Envoie seulement des données anonymisées. Aucune donnée client de la banque. Les offres gratuites peuvent réutiliser les textes envoyés.</div>
+</section>
+
+<section class="view" id="v-hist">
+  <div class="card">
+    <h2>Historique</h2>
+    <div id="histList" class="small">Aucun dossier pour le moment.</div>
+  </div>
+  <button id="btnHistClear" type="button" style="width:100%">Effacer l'historique</button>
+</section>
+
+<section class="view" id="v-set">
+  <div class="card">
+    <h2>Clés gratuites</h2>
+    <label for="kG">Clé Gemini</label>
+    <input id="kG" type="password" autocomplete="off" placeholder="Depuis aistudio.google.com">
+    <label for="kO">Clé OpenRouter</label>
+    <input id="kO" type="password" autocomplete="off" placeholder="Depuis openrouter.ai">
+    <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
+    <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
+    <div id="loadMsg" class="hint"></div>
+    <p class="hint">Les clés restent sur ce téléphone. Elles partent seulement vers Google et OpenRouter.<br>
+    Gemini : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a><br>
+    OpenRouter : <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (sans moyen de paiement)</p>
+  </div>
+  <div class="card">
+    <h2>Rôles</h2>
+    <label for="mA">Analyste</label><select id="mA"></select>
+    <label for="mC">Contrôleur (recalcule seul)</label><select id="mC"></select>
+    <label for="mR">Red Team (cherche les failles)</label><select id="mR"></select>
+    <label for="mS">Chef d'équipe (synthèse)</label><select id="mS"></select>
+    <p class="hint">Une IA différente par rôle rend le contrôle plus fiable. Si une IA échoue, l'appli passe à une IA de secours.</p>
+  </div>
+  <button id="btnForget" type="button" style="width:100%">Effacer les clés de ce téléphone</button>
+</section>
+
+</main>
+<nav>
+  <button type="button" data-v="team" class="on">Équipe</button>
+  <button type="button" data-v="hist">Historique</button>
+  <button type="button" data-v="set">Réglages</button>
+</nav>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const GB = "https://generativelanguage.googleapis.com/v1beta/";
+const OB = "https://openrouter.ai/api/v1/";
+const ROLES = ["mA","mC","mR","mS"];
+const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
+let models = get("models", []);
+let mode = get("mode", "full");
+let lastRun = null;
+
+/* ---------- navigation ---------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+function show(v){
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
+  if (v === "hist") renderHist();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- réglages ---------- */
+$("kG").value = get("kG", ""); $("kO").value = get("kO", "");
+$("showK").addEventListener("change", e => { $("kG").type = $("kO").type = e.target.checked ? "text" : "password"; });
+function keyState(){
+  const g = !!$("kG").value.trim(), o = !!$("kO").value.trim();
+  $("keyState").textContent = g || o ? (g ? "Gemini ✓ " : "") + (o ? "OpenRouter ✓" : "") : "Clés à saisir";
+}
+keyState();
+
+function fillSelects(){
+  ROLES.forEach(id => {
+    const s = $(id), prev = get(id, "");
+    s.innerHTML = "";
+    models.forEach(m => { const o = document.createElement("option"); o.value = m.v; o.textContent = m.t; s.appendChild(o); });
+    if (prev && models.some(m => m.v === prev)) s.value = prev;
+  });
+}
+function pick(re, exclude){
+  const m = models.find(x => re.test(x.v) && !(exclude || []).includes(x.v));
+  return m ? m.v : "";
+}
+function autoAssign(){
+  const g = models.filter(m => m.v.startsWith("g:"));
+  const gFlash = pick(/^g:.*flash(?!.*lite)/i) || (g[0] && g[0].v) || "";
+  const ctrl = pick(/^o:.*deepseek/i) || pick(/^o:.*qwen/i) || pick(/^o:(?!openrouter\/free)/) || (g[1] && g[1].v) || gFlash;
+  const red = pick(/^o:.*(qwen|glm|kimi|moonshot|llama|gpt-oss|nemotron|gemma|mistral)/i, [ctrl]) || pick(/^o:openrouter\/free/) || gFlash;
+  const map = { mA: gFlash || ctrl, mC: ctrl || gFlash, mR: red, mS: gFlash || ctrl };
+  ROLES.forEach(id => { if (!get(id, "") && map[id]) { $(id).value = map[id]; put(id, map[id]); } });
+}
+ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value)));
+
+async function loadModels(){
+  const kG = $("kG").value.trim(), kO = $("kO").value.trim();
+  put("kG", kG); put("kO", kO); keyState();
+  const list = [], msg = [];
+  $("loadMsg").textContent = "Chargement…";
+  if (kG) {
+    try {
+      const r = await fetch(GB + "models?pageSize=200", { headers: { "x-goog-api-key": kG } });
+      const j = await r.json();
+      if (!r.ok) throw new Error((j.error && j.error.message) || ("erreur " + r.status));
+      const gm = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini/i.test(m.name) && !/(image|tts|audio|embed|live|robot|computer|native)/i.test(m.name));
+      gm.sort((a, b) => (/flash(?!.*lite)/i.test(b.name) ? 1 : 0) - (/flash(?!.*lite)/i.test(a.name) ? 1 : 0));
+      gm.forEach(m => list.push({ v: "g:" + m.name, t: "Gemini · " + (m.displayName || m.name.replace("models/", "")) }));
+      msg.push(gm.length + " IA Gemini");
+    } catch (e) { msg.push("Gemini : " + e.message); }
+  }
+  if (kO) {
+    try {
+      const r = await fetch(OB + "models");
+      const j = await r.json();
+      const free = (j.data || []).filter(m => { const p = m.pricing || {}; return /:free$/.test(m.id) || (p.prompt === "0" && p.completion === "0"); });
+      list.push({ v: "o:openrouter/free", t: "OpenRouter · Auto (meilleure IA gratuite dispo)" });
+      free.filter(m => m.id !== "openrouter/free").forEach(m => list.push({ v: "o:" + m.id, t: "OpenRouter · " + (m.name || m.id) }));
+      msg.push(free.length + " IA gratuites OpenRouter");
+    } catch (e) { msg.push("OpenRouter : " + e.message); }
+  }
+  if (!list.length) { $("loadMsg").textContent = "Aucune IA chargée. " + msg.join(" · "); return; }
+  models = list; put("models", models);
+  ROLES.forEach(id => { const v = get(id, ""); if (v && !models.some(m => m.v === v)) put(id, ""); });
+  fillSelects(); autoAssign();
+  $("loadMsg").textContent = msg.join(" · ") + ". Rôles attribués.";
+}
+$("btnLoad").addEventListener("click", loadModels);
+$("btnForget").addEventListener("click", () => {
+  ["kG","kO","models"].concat(ROLES).forEach(k => { try { localStorage.removeItem("eq_" + k); } catch (e) {} });
+  $("kG").value = ""; $("kO").value = ""; models = []; fillSelects(); keyState();
+  $("loadMsg").textContent = "Clés effacées de ce téléphone.";
+});
+fillSelects();
+
+/* ---------- mode ---------- */
+function setMode(m){ mode = m; put("mode", m); document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); }
+document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
+setMode(mode);
+
+/* ---------- fichiers ---------- */
+const MAXC = 40000;
+$("btnFile").addEventListener("click", () => $("file").click());
+$("btnClear").addEventListener("click", () => { $("q").value = ""; $("d").value = ""; $("r").value = ""; $("fileMsg").textContent = ""; });
+function loadXLSX(){
+  return new Promise((ok, ko) => {
+    if (window.XLSX) return ok();
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = ok; s.onerror = () => ko(new Error("lecteur Excel indisponible (réseau)"));
+    document.head.appendChild(s);
+  });
+}
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("fileMsg").textContent = "Lecture de " + f.name + "…";
+  try {
+    let text;
+    if (/\.(xlsx|xls)$/i.test(f.name)) {
+      await loadXLSX();
+      const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+      text = wb.SheetNames.map(n => "Feuille « " + n + " »\n" + XLSX.utils.sheet_to_csv(wb.Sheets[n], { FS: ";", blankrows: false })).join("\n\n");
+    } else {
+      text = await f.text();
+    }
+    let note = "";
+    if (text.length > MAXC) { text = text.slice(0, MAXC); note = " Fichier long : seuls les " + MAXC.toLocaleString("fr-FR") + " premiers caractères sont envoyés."; }
+    $("d").value = text;
+    $("fileMsg").textContent = f.name + " importé." + note;
+  } catch (err) { $("fileMsg").textContent = "Import impossible : " + err.message; }
+  e.target.value = "";
+});
+
+/* ---------- appels IA ---------- */
+function maskText(t){
+  if (!$("mask").checked) return t;
+  return t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[E-MAIL MASQUÉ]")
+          .replace(/\bTN\d{2}[\d ]{10,}\d/gi, "[IBAN MASQUÉ]")
+          .replace(/\b(C\.?I\.?N|t[ée]l[ée]?phone|t[ée]l|gsm|mobile|compte|cpt|RIB|IBAN|carte|n°|num[ée]ro)(\s*[:°.]?\s*)(\d[\d \-]{5,}\d)/gi, (m, k, s) => k + s + "[NUMÉRO MASQUÉ]")
+          .replace(/\d[\d \-]{8,}\d/g, m => m.replace(/\D/g, "").length >= 10 ? "[NUMÉRO MASQUÉ]" : m);
+}
+function label(v){ const m = models.find(x => x.v === v); return m ? m.t : v.replace(/^[go]:/, "").replace("models/", ""); }
+
+async function callOnce(sel, prompt){
+  if (sel.startsWith("g:")) {
+    const r = await fetch(GB + sel.slice(2) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": $("kG").value.trim() },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error((r.status === 429 ? "quota Gemini atteint. " : "") + ((j.error && j.error.message) || ("erreur " + r.status))), { status: r.status });
+    const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    const text = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim();
+    if (!text) throw new Error("réponse vide");
+    return { text, used: sel };
+  }
+  const id = sel.slice(2), list = [id];
+  if (id !== "openrouter/free") list.push("openrouter/free");
+  const r = await fetch(OB + "chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "Equipe IA" },
+    body: JSON.stringify({ model: id, models: list, temperature: 0.2, messages: [{ role: "user", content: prompt }] })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw Object.assign(new Error((r.status === 429 ? "quota OpenRouter atteint. " : "") + ((j.error && j.error.message) || ("erreur " + r.status))), { status: r.status });
+  const c = j.choices && j.choices[0] && j.choices[0].message;
+  const text = ((c && c.content) || "").trim();
+  if (!text) throw new Error("réponse vide");
+  return { text, used: "o:" + (j.model || id) };
+}
+function backup(sel){
+  if (sel.startsWith("g:") && $("kO").value.trim()) return "o:openrouter/free";
+  if (sel.startsWith("o:") && $("kG").value.trim()) return pick(/^g:.*flash(?!.*lite)/i) || (models.find(m => m.v.startsWith("g:")) || {}).v || "";
+  return "";
+}
+async function call(sel, prompt){
+  try { return await callOnce(sel, prompt); }
+  catch (e) {
+    const b = backup(sel);
+    if (!b) throw e;
+    const res = await callOnce(b, prompt);
+    res.note = "secours (" + e.message.slice(0, 60) + ")";
+    return res;
+  }
+}
+
+/* ---------- équipe ---------- */
+const RULES = "Réponds en français, style professionnel, phrases courtes, sans remplissage. Montants : DT sous le million, MD (millions de dinars) au-delà. N'invente aucun chiffre : si une donnée manque, écris « donnée manquante ».";
+function ctx(){
+  const q = maskText($("q").value.trim()), d = maskText($("d").value.trim()), r = maskText($("r").value.trim());
+  return { q, r, text: "Demande : " + q + (d ? "\n\nDonnées :\n" + d : "") + (r ? "\n\nRésultat proposé à contrôler : " + r : "") };
+}
+function row(name){
+  const div = document.createElement("div"); div.className = "agent";
+  const a = document.createElement("span"); a.textContent = name;
+  const b = document.createElement("span"); b.className = "st"; b.textContent = "en attente";
+  div.append(a, b); $("agents").appendChild(div); return b;
+}
+function setSt(el, cls, txt){ el.className = "st " + cls; el.textContent = txt; }
+
+async function run(){
+  const c = ctx();
+  if (!c.q) { $("q").focus(); return; }
+  if (!models.length || !$("mA").value) { show("set"); $("loadMsg").textContent = "Saisis au moins une clé, puis charge les IA."; return; }
+  const btn = $("btnGo"); btn.disabled = true; btn.textContent = "L'équipe travaille…";
+  $("progress").hidden = false; $("result").hidden = true; $("agents").innerHTML = ""; $("details").innerHTML = ""; $("copyMsg").textContent = "";
+  const t0 = Date.now();
+  const jobs = [
+    { name: "Analyste", sel: $("mA").value, p: RULES + "\nRôle : ANALYSTE. Traite la demande avec méthode. Montre chaque calcul étape par étape, puis la conclusion et les actions.\n\n" + c.text },
+    { name: "Contrôleur", sel: $("mC").value, p: RULES + "\nRôle : CONTRÔLEUR INDÉPENDANT. Refais tout le calcul seul. Ne suppose jamais qu'un chiffre est juste. Liste chaque chiffre recalculé." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text }
+  ];
+  if (mode === "full") jobs.push({ name: "Red Team", sel: $("mR").value, p: RULES + "\nRôle : RED TEAM. Cherche les failles : données manquantes, hypothèses fragiles, erreurs de méthode, risques. Pour chaque faille, donne la parade. 6 points maximum.\n\n" + c.text });
+  const chefSt = (() => { jobs.forEach(j => j.st = row(j.name + " · " + label(j.sel))); return row("Chef d'équipe · " + label($("mS").value)); })();
+  const done = await Promise.all(jobs.map(j => {
+    setSt(j.st, "run", "en cours");
+    const s = Date.now();
+    return call(j.sel, j.p).then(res => { setSt(j.st, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · secours" : "")); return { name: j.name, ...res }; })
+      .catch(e => { setSt(j.st, "ko", "échec"); return { name: j.name, err: e.message, used: j.sel }; });
+  }));
+  const ok = done.filter(x => x.text);
+  let final = "";
+  if (!ok.length) {
+    setSt(chefSt, "ko", "annulé");
+    final = "Aucune IA n'a répondu. Vérifie les clés dans Réglages ou attends la fin du quota gratuit.\n\n" + done.map(x => x.name + " : " + x.err).join("\n");
+  } else {
+    setSt(chefSt, "run", "en cours");
+    const s = Date.now();
+    const pS = RULES + "\nRôle : CHEF D'ÉQUIPE. Compare les travaux ci-dessous. Revérifie toi-même chaque chiffre clé.\nRends exactement :\n1. Résultat final (chiffres vérifiés)\n2. Points d'accord\n3. Écarts entre agents et chiffre retenu, avec la raison\n4. Risques à traiter\n5. Niveau de confiance : élevé, moyen ou faible, avec la raison\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n");
+    try { const res = await call($("mS").value, pS); final = res.text; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · secours" : "")); done.push({ name: "Chef d'équipe", ...res }); }
+    catch (e) { setSt(chefSt, "ko", "échec"); final = "Synthèse impossible (" + e.message + "). Lis les réponses des agents ci-dessous."; }
+  }
+  $("final").textContent = final;
+  done.forEach(x => {
+    const d = document.createElement("details");
+    const s = document.createElement("summary"); s.textContent = x.name + " · " + label(x.used) + (x.err ? " — échec" : "");
+    const o = document.createElement("div"); o.className = "out"; o.textContent = x.err ? x.err : x.text;
+    d.append(s, o); $("details").appendChild(d);
+  });
+  const total = ((Date.now() - t0) / 1000).toFixed(0);
+  const info = document.createElement("p"); info.className = "small"; info.textContent = "Terminé en " + total + " s · " + ok.length + "/" + jobs.length + " agents ont répondu.";
+  $("details").prepend(info);
+  $("result").hidden = false;
+  lastRun = { date: new Date().toLocaleString("fr-FR"), q: $("q").value.trim(), final, agents: done.map(x => ({ name: x.name, used: label(x.used), text: x.text || x.err || "" })) };
+  const h = get("hist", []); h.unshift(lastRun); put("hist", h.slice(0, 20));
+  btn.disabled = false; btn.textContent = "Lancer l'équipe";
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("btnGo").addEventListener("click", run);
+
+/* ---------- copier / partager ---------- */
+$("btnCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("final").textContent); $("copyMsg").textContent = "Copié."; }
+  catch (e) { $("copyMsg").textContent = "Copie refusée : sélectionne le texte à la main."; }
+});
+$("btnShare").addEventListener("click", async () => {
+  const t = $("final").textContent;
+  if (navigator.share) { try { await navigator.share({ title: "Résultat", text: t }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(t); $("copyMsg").textContent = "Partage indisponible : texte copié."; } catch (e) {} }
+});
+
+/* ---------- historique ---------- */
+function renderHist(){
+  const h = get("hist", []), box = $("histList");
+  if (!h.length) { box.textContent = "Aucun dossier pour le moment."; return; }
+  box.innerHTML = "";
+  h.forEach(x => {
+    const d = document.createElement("div"); d.className = "hist";
+    const b = document.createElement("b"); b.textContent = x.q;
+    const s = document.createElement("span"); s.className = "small"; s.textContent = x.date;
+    d.append(b, s);
+    d.addEventListener("click", () => {
+      $("final").textContent = x.final; $("details").innerHTML = "";
+      x.agents.forEach(a => { const dt = document.createElement("details"); const sm = document.createElement("summary"); sm.textContent = a.name + " · " + a.used; const o = document.createElement("div"); o.className = "out"; o.textContent = a.text; dt.append(sm, o); $("details").appendChild(dt); });
+      $("progress").hidden = true; $("result").hidden = false; $("q").value = x.q; show("team");
+    });
+    box.appendChild(d);
+  });
+}
+$("btnHistClear").addEventListener("click", () => { put("hist", []); renderHist(); });
+
+if (!get("kG", "") && !get("kO", "")) show("set");
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
