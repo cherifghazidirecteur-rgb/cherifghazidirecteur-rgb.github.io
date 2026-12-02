@@ -492,20 +492,23 @@ async function run(){
   } else {
     setSt(chefSt, "run", "en cours");
     const s = Date.now();
-    const pS = RULES + "\nRôle : CHEF D'ÉQUIPE. Compare les travaux ci-dessous. Revérifie toi-même chaque chiffre clé. Ta réponse sera remise telle quelle à la direction : n'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur ou red team ; présente un résultat de travail.\nRends exactement :\n1. Résultat final (chiffres vérifiés)\n2. Points d'accord\n3. Écarts constatés et chiffre retenu, avec la raison\n4. Risques à traiter\n5. Plan d'action retenu (si un stratège a répondu)\n6. Niveau de confiance : élevé, moyen ou faible, avec la raison\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n");
+    const pS = RULES + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : retiens une seule réponse, la plus juste, et assume-la. Ne présente jamais plusieurs options, ne dis jamais « selon les travaux », ne décris pas les désaccords : si deux chiffres diffèrent, garde le bon après recalcul, sans commentaire. Si une donnée manque, retiens l'hypothèse la plus prudente et dis-le en une ligne. Ta réponse est remise telle quelle à la direction : n'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRends exactement, sans rien avant ni après :\n1. Réponse : la conclusion en 1 à 3 phrases nettes, chiffres à l'appui.\n2. Chiffres clés : 3 à 6 lignes « libellé : valeur ».\n3. Décision : 3 à 5 actions concrètes, dans l'ordre de priorité, chacune avec responsable et délai.\n4. Vigilance : 1 à 3 points maximum, chacun avec sa parade.\n5. Fiabilité : élevée, moyenne ou faible, avec la raison en une phrase.\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n");
     try { const res = await call($("mS").value, pS); final = res.text; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · secours" : "")); done.push({ name: "Chef d'équipe", ...res }); }
     catch (e) { setSt(chefSt, "ko", "échec"); final = "Synthèse impossible (" + e.message + "). Lis les réponses des agents ci-dessous."; }
   }
   $("final").textContent = final;
+  const box = document.createElement("details"), sum = document.createElement("summary");
+  const total = ((Date.now() - t0) / 1000).toFixed(0);
+  sum.textContent = "Détail des contrôles (" + ok.length + "/" + jobs.length + " IA · " + total + " s)";
+  box.appendChild(sum);
   done.forEach(x => {
-    const d = document.createElement("details");
+    const d = document.createElement("details"); d.style.marginLeft = "10px";
     const s = document.createElement("summary"); s.textContent = x.name + " · " + label(x.used) + (x.err ? " — échec" : x.why ? " (relais)" : "");
     const o = document.createElement("div"); o.className = "out"; o.textContent = (x.why ? "Relais : " + x.why + "\n\n" : "") + (x.err ? x.err : x.text);
-    d.append(s, o); $("details").appendChild(d);
+    d.append(s, o); box.appendChild(d);
   });
-  const total = ((Date.now() - t0) / 1000).toFixed(0);
-  const info = document.createElement("p"); info.className = "small"; info.textContent = "Terminé en " + total + " s · " + ok.length + "/" + jobs.length + " agents ont répondu.";
-  $("details").prepend(info);
+  $("details").appendChild(box);
+  $("progress").hidden = true;
   $("result").hidden = false;
   lastRun = { date: new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }), q: $("q").value.trim(), final, agents: done.map(x => ({ name: x.name, used: label(x.used), text: x.text || x.err || "" })) };
   const h = get("hist", []); h.unshift(lastRun); put("hist", h.slice(0, 20));
