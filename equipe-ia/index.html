@@ -174,6 +174,7 @@ function keyState(){
   const g = !!$("kG").value.trim(), o = !!$("kO").value.trim();
   $("keyState").textContent = g || o ? (g ? "Gemini ✓ " : "") + (o ? "OpenRouter ✓" : "") : "Clés à saisir";
 }
+["kG","kO"].forEach(id => $(id).addEventListener("input", keyState));
 keyState();
 
 function fillSelects(){
@@ -202,14 +203,14 @@ function autoAssign(){
   const red = or.find(v => v !== ctrl && v.split("/")[0] !== ctrl.split("/")[0]) || or[1] || auto || gFlash;
   const ana = gFlash || or.find(v => v !== ctrl && v !== red) || auto || ctrl;
   const map = { mA: ana, mC: ctrl, mR: red, mS: gFlash || auto || ctrl };
-  ROLES.forEach(id => { if (!get(id, "") && map[id]) { $(id).value = map[id]; put(id, map[id]); } });
+  ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
 }
 ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value)));
 
 async function loadModels(){
   const kG = $("kG").value.trim(), kO = $("kO").value.trim();
-  if (kG && !OKG(kG)) { $("loadMsg").textContent = "La clé Gemini n'a pas le bon format : elle doit commencer par AIza. Le navigateur a peut-être rempli un mot de passe. Coche « Afficher les clés » et corrige."; return; }
-  if (kO && !OKO(kO)) { $("loadMsg").textContent = "La clé OpenRouter n'a pas le bon format : elle doit commencer par sk-or-. Coche « Afficher les clés » et corrige."; return; }
+  if (kG && !OKG(kG)) { $("loadMsg").textContent = "La clé Gemini n'a pas le bon format : elle doit commencer par AIza. Le navigateur a peut-être rempli un mot de passe. Coche « Afficher les clés » et corrige."; return false; }
+  if (kO && !OKO(kO)) { $("loadMsg").textContent = "La clé OpenRouter n'a pas le bon format : elle doit commencer par sk-or-. Coche « Afficher les clés » et corrige."; return false; }
   put("kG", kG); put("kO", kO); keyState();
   const list = [], msg = [];
   $("loadMsg").textContent = "Chargement…";
@@ -234,11 +235,12 @@ async function loadModels(){
       msg.push(free.length + " IA gratuites OpenRouter");
     } catch (e) { msg.push("OpenRouter : " + e.message); }
   }
-  if (!list.length) { $("loadMsg").textContent = "Aucune IA chargée. " + msg.join(" · "); return; }
+  if (!list.length) { $("loadMsg").textContent = "Aucune IA chargée. " + msg.join(" · "); return false; }
   models = list; put("models", models);
   ROLES.forEach(id => { const v = get(id, ""); if (v && !models.some(m => m.v === v)) put(id, ""); });
   fillSelects(); autoAssign();
   $("loadMsg").textContent = msg.join(" · ") + ". Rôles attribués.";
+  return true;
 }
 $("btnLoad").addEventListener("click", loadModels);
 $("btnForget").addEventListener("click", () => {
@@ -357,7 +359,15 @@ function setSt(el, cls, txt){ el.className = "st " + cls; el.textContent = txt; 
 async function run(){
   const c = ctx();
   if (!c.q) { $("q").focus(); return; }
-  if (!models.length || !$("mA").value) { show("set"); $("loadMsg").textContent = "Saisis au moins une clé, puis charge les IA."; return; }
+  const kG = $("kG").value.trim(), kO = $("kO").value.trim();
+  if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return; }
+  const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG);
+  if (kG !== get("kG", "") || kO !== get("kO", "") || !models.length || ROLES.some(id => bad($(id).value))) {
+    const b = $("btnGo"); b.disabled = true; b.textContent = "Préparation des IA…";
+    const ok = await loadModels();
+    b.disabled = false; b.textContent = "Lancer l'équipe";
+    if (!ok || ROLES.some(id => bad($(id).value))) { show("set"); return; }
+  }
   const btn = $("btnGo"); btn.disabled = true; btn.textContent = "L'équipe travaille…";
   $("progress").hidden = false; $("result").hidden = true; $("agents").innerHTML = ""; $("details").innerHTML = ""; $("copyMsg").textContent = "";
   const t0 = Date.now();
