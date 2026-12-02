@@ -169,6 +169,8 @@ const OB = "https://openrouter.ai/api/v1/";
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
+const APPV = 10;
+if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
 let lastRun = null;
@@ -207,9 +209,9 @@ function pick(re, exclude){
   const m = models.find(x => re.test(x.v) && !(exclude || []).includes(x.v));
   return m ? m.v : "";
 }
-const STRONG = ["deepseek","qwen","glm","kimi","moonshot","gpt-oss","llama-4","llama-3.3","nemotron","gemma","mistral","hermes"];
+const STRONG = ["deepseek","qwen","glm","kimi","moonshot","nemotron-3-ultra","gpt-oss","gemma-4-31b","ernie","llama-4","llama-3.3","nemotron-3.5-lightning","gemma-4","mistral","hermes","nemotron","gemma"];
 function rankOR(){
-  return models.filter(m => m.v.startsWith("o:") && m.v !== "o:openrouter/free" && !/(toolcall|tiny|mini|1b|3b|7b|8b|vl|vision|coder|embed)/i.test(m.v))
+  return models.filter(m => m.v.startsWith("o:") && m.v !== "o:openrouter/free" && !/(toolcall|tiny|mini|nano|-vl|vision|coder|embed|lyria|music|audio|image|tts|guard)/i.test(m.v) && !/[-_/:](?:0\.\d+|1|1\.\d+|2|3|4|7|8)b\b/i.test(m.v))
     .map(m => ({ v: m.v, r: (i => i < 0 ? 99 : i)(STRONG.findIndex(k => m.v.toLowerCase().includes(k))) }))
     .filter(x => x.r < 99).sort((a, b) => a.r - b.r).map(x => x.v);
 }
@@ -218,7 +220,8 @@ function gRank(){
   const bad = get("bad", []);
   const all = models.filter(m => m.v.startsWith("g:") && !bad.includes(m.v)).map(m => m.v);
   const main = all.filter(v => !/(pro|latest|preview|exp|thinking|gemma)/i.test(v));
-  return (main.length ? main : all).slice().sort((a, b) => verOf(b) - verOf(a) || (/lite/i.test(a) ? 1 : 0) - (/lite/i.test(b) ? 1 : 0));
+  const base = main.length ? main : all;
+  return base.slice().sort((a, b) => (/flash/i.test(b) ? 1 : 0) - (/flash/i.test(a) ? 1 : 0) || verOf(b) - verOf(a) || (/lite/i.test(a) ? 1 : 0) - (/lite/i.test(b) ? 1 : 0));
 }
 function autoAssign(){
   const gr = gRank();
@@ -386,7 +389,8 @@ async function callOnce(sel, prompt){
     return { text, used: sel };
   }
   const id = sel.slice(2), list = [id];
-  if (id !== "openrouter/free") list.push("openrouter/free");
+  rankOR().map(v => v.slice(2)).filter(v => v !== id).slice(0, 2).forEach(v => list.push(v));
+  if (list.length < 3 && id !== "openrouter/free") list.push("openrouter/free");
   const r = await fetch(OB + "chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "Equipe IA" },
@@ -401,7 +405,7 @@ async function callOnce(sel, prompt){
 }
 const fatal = e => e.status === 401 || e.status === 403 || /API key not valid|API_KEY_INVALID|No API key/i.test(e.message);
 function markBad(v, e){
-  if (e.status === 404 || /no longer available|not found|not supported|deprecated|retired/i.test(e.message)) {
+  if (e.status === 404 || /no longer available|not found|not supported|deprecated|retired|limit: 0\b/i.test(e.message)) {
     const b = get("bad", []); if (!b.includes(v)) { b.push(v); put("bad", b); }
   }
 }
@@ -415,7 +419,7 @@ async function call(sel, prompt){
   const tried = [sel]; let last;
   try { return await callOnce(sel, prompt); }
   catch (e) { last = e; markBad(sel, e); if (fatal(e)) throw e; }
-  for (const b of backups(sel, tried).slice(0, 3)) {
+  for (const b of backups(sel, tried).slice(0, 4)) {
     tried.push(b);
     try { const r = await callOnce(b, prompt); r.note = "secours"; return r; }
     catch (e) { last = e; markBad(b, e); if (fatal(e)) throw e; }
@@ -443,7 +447,7 @@ async function run(){
   const kG = $("kG").value.trim(), kO = $("kO").value.trim();
   if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return; }
   const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG);
-  if (kG !== get("kG", "") || kO !== get("kO", "") || !models.length || ROLES.some(id => bad($(id).value))) {
+  if (kG !== get("kG", "") || kO !== get("kO", "") || !models.length || ROLES.some(id => bad($(id).value) || get("bad", []).includes($(id).value))) {
     const b = $("btnGo"); b.disabled = true; b.textContent = "Préparation des IA…";
     const ok = await loadModels();
     b.disabled = false; b.textContent = "Lancer l'équipe";
