@@ -53,6 +53,7 @@ nav button{flex:1;background:transparent;border-radius:0;min-height:58px;font-si
 nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
 .view{display:none}.view.on{display:block}
 a{color:var(--acc)}
+.secret{-webkit-text-security:disc;text-security:disc}
 @media(prefers-reduced-motion:no-preference){.st.run::after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--acc);animation:p 1s infinite}@keyframes p{50%{opacity:.2}}}
 </style>
 </head>
@@ -114,9 +115,9 @@ a{color:var(--acc)}
   <div class="card">
     <h2>Clés gratuites</h2>
     <label for="kG">Clé Gemini</label>
-    <input id="kG" type="password" autocomplete="off" placeholder="Depuis aistudio.google.com">
+    <input id="kG" type="text" class="secret" name="cle-gemini" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis aistudio.google.com">
     <label for="kO">Clé OpenRouter</label>
-    <input id="kO" type="password" autocomplete="off" placeholder="Depuis openrouter.ai">
+    <input id="kO" type="text" class="secret" name="cle-openrouter" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis openrouter.ai">
     <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
     <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
     <div id="loadMsg" class="hint"></div>
@@ -165,7 +166,7 @@ function show(v){
 
 /* ---------- réglages ---------- */
 $("kG").value = get("kG", ""); $("kO").value = get("kO", "");
-$("showK").addEventListener("change", e => { $("kG").type = $("kO").type = e.target.checked ? "text" : "password"; });
+$("showK").addEventListener("change", e => { ["kG","kO"].forEach(id => $(id).classList.toggle("secret", !e.target.checked)); });
 function keyState(){
   const g = !!$("kG").value.trim(), o = !!$("kO").value.trim();
   $("keyState").textContent = g || o ? (g ? "Gemini ✓ " : "") + (o ? "OpenRouter ✓" : "") : "Clés à saisir";
