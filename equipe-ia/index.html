@@ -195,12 +195,21 @@ function rankOR(){
     .map(m => ({ v: m.v, r: (i => i < 0 ? 99 : i)(STRONG.findIndex(k => m.v.toLowerCase().includes(k))) }))
     .filter(x => x.r < 99).sort((a, b) => a.r - b.r).map(x => x.v);
 }
+const verOf = v => { const m = v.match(/gemini-(\d+(?:\.\d+)?)/i); return m ? parseFloat(m[1]) : 0; };
+function gRank(){
+  const bad = get("bad", []);
+  const all = models.filter(m => m.v.startsWith("g:") && !bad.includes(m.v)).map(m => m.v);
+  const main = all.filter(v => !/(pro|latest|preview|exp|thinking|gemma)/i.test(v));
+  return (main.length ? main : all).slice().sort((a, b) => verOf(b) - verOf(a) || (/lite/i.test(a) ? 1 : 0) - (/lite/i.test(b) ? 1 : 0));
+}
 function autoAssign(){
-  const g = models.filter(m => m.v.startsWith("g:"));
-  const gFlash = pick(/^g:.*flash(?!.*lite)/i) || (g[0] && g[0].v) || "";
+  const gr = gRank();
+  const gFlash = gr.find(v => !/lite/i.test(v)) || gr[0] || "";
+  const gLite = gr.find(v => /lite/i.test(v) && v !== gFlash) || gr.find(v => v !== gFlash) || gFlash;
+  const gThird = gr.find(v => v !== gFlash && v !== gLite) || gLite;
   const or = rankOR(), auto = pick(/^o:openrouter\/free/);
-  const ctrl = or[0] || auto || (g[1] && g[1].v) || gFlash;
-  const red = or.find(v => v !== ctrl && v.split("/")[0] !== ctrl.split("/")[0]) || or[1] || auto || gFlash;
+  const ctrl = or[0] || gLite || auto;
+  const red = or.find(v => v !== ctrl && v.split("/")[0] !== ctrl.split("/")[0]) || or[1] || (or.length ? auto : gThird) || gFlash;
   const ana = gFlash || or.find(v => v !== ctrl && v !== red) || auto || ctrl;
   const map = { mA: ana, mC: ctrl, mR: red, mS: gFlash || auto || ctrl };
   ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
@@ -222,7 +231,8 @@ async function loadModels(){
       if (!r.ok) throw new Error((j.error && j.error.message) || ("erreur " + r.status));
       const gm = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini/i.test(m.name) && !/(image|tts|audio|embed|live|robot|computer|native)/i.test(m.name));
       gm.sort((a, b) => (/flash(?!.*lite)/i.test(b.name) ? 1 : 0) - (/flash(?!.*lite)/i.test(a.name) ? 1 : 0));
-      gm.forEach(m => list.push({ v: "g:" + m.name, t: "Gemini · " + (m.displayName || m.name.replace("models/", "")) }));
+      const badL = get("bad", []);
+      gm.filter(m => !badL.includes("g:" + m.name)).forEach(m => list.push({ v: "g:" + m.name, t: "Gemini · " + (m.displayName || m.name.replace("models/", "")) }));
       msg.push(gm.length + " IA Gemini");
     } catch (e) { msg.push("Gemini : " + e.message); }
   }
@@ -307,7 +317,7 @@ async function callOnce(sel, prompt){
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } })
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error((r.status === 429 ? "quota Gemini atteint. " : "") + ((j.error && j.error.message) || ("erreur " + r.status))), { status: r.status });
+    if (!r.ok) throw Object.assign(new Error((r.status === 429 ? "quota Gemini atteint. " : r.status === 503 ? "IA Gemini saturée. " : "") + ((j.error && j.error.message) || ("erreur " + r.status))), { status: r.status });
     const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
     const text = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim();
     if (!text) throw new Error("réponse vide");
@@ -327,20 +337,28 @@ async function callOnce(sel, prompt){
   if (!text) throw new Error("réponse vide");
   return { text, used: "o:" + (j.model || id) };
 }
-function backup(sel){
-  if (sel.startsWith("g:") && $("kO").value.trim()) return "o:openrouter/free";
-  if (sel.startsWith("o:") && $("kG").value.trim()) return pick(/^g:.*flash(?!.*lite)/i) || (models.find(m => m.v.startsWith("g:")) || {}).v || "";
-  return "";
+const fatal = e => e.status === 401 || e.status === 403 || /API key not valid|API_KEY_INVALID|No API key/i.test(e.message);
+function markBad(v, e){
+  if (e.status === 404 || /no longer available|not found|not supported|deprecated|retired/i.test(e.message)) {
+    const b = get("bad", []); if (!b.includes(v)) { b.push(v); put("bad", b); }
+  }
+}
+function backups(sel, tried){
+  const list = [], hasG = !!$("kG").value.trim(), hasO = !!$("kO").value.trim();
+  if (sel.startsWith("g:")) { if (hasG) gRank().forEach(v => list.push(v)); if (hasO) list.push("o:openrouter/free"); }
+  else { if (hasO && sel !== "o:openrouter/free") list.push("o:openrouter/free"); if (hasG) gRank().forEach(v => list.push(v)); }
+  return list.filter(v => !tried.includes(v));
 }
 async function call(sel, prompt){
+  const tried = [sel]; let last;
   try { return await callOnce(sel, prompt); }
-  catch (e) {
-    const b = backup(sel);
-    if (!b) throw e;
-    const res = await callOnce(b, prompt);
-    res.note = "secours (" + e.message.slice(0, 60) + ")";
-    return res;
+  catch (e) { last = e; markBad(sel, e); if (fatal(e)) throw e; }
+  for (const b of backups(sel, tried).slice(0, 3)) {
+    tried.push(b);
+    try { const r = await callOnce(b, prompt); r.note = "secours"; return r; }
+    catch (e) { last = e; markBad(b, e); if (fatal(e)) throw e; }
   }
+  throw last;
 }
 
 /* ---------- équipe ---------- */
