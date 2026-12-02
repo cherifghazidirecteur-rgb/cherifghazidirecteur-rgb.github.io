@@ -169,7 +169,7 @@ const OB = "https://openrouter.ai/api/v1/";
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 12;
+const APPV = 13;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -236,11 +236,11 @@ function autoAssign(){
   const used = new Set();
   const take = (...c) => { const v = c.find(x => x && !used.has(x)) || pool.find(x => !used.has(x)) || c.find(Boolean) || pool[0] || ""; used.add(v); return v; };
   const map = {};
-  map.mS = take(gFlash, orD[0]);
-  map.mA = take(orD[0], gLite);
-  map.mC = take(gLite, orD[1]);
-  map.mC2 = take(orD[1], gThird);
-  map.mR = take(orD[2], gThird);
+  map.mS = take(orD[0], gFlash);
+  map.mA = take(orD[1], gFlash);
+  map.mC = take(gFlash, orD[2]);
+  map.mC2 = take(orD[2], gLite);
+  map.mR = take(gLite, orD[3]);
   map.mP = take(gThird, orD[3], auto);
   ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
 }
@@ -376,7 +376,7 @@ function maskText(t){
 function label(v){ const m = models.find(x => x.v === v); return m ? m.t : v.replace(/^[go]:/, "").replace("models/", ""); }
 
 function tfetch(url, opt, ms){
-  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 60000);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 40000);
   return fetch(url, { ...opt, signal: c.signal }).catch(e => { throw Object.assign(new Error(e.name === "AbortError" ? "délai dépassé (IA trop lente)" : "réseau : " + e.message), { status: 0 }); }).finally(() => clearTimeout(t));
 }
 async function callOnce(sel, prompt){
