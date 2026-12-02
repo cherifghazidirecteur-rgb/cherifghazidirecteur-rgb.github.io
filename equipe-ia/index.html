@@ -165,7 +165,7 @@ function show(v){
 }
 
 /* ---------- réglages ---------- */
-const OKG = v => /^AIza[\w-]{30,}$/.test(v), OKO = v => /^sk-or-[\w-]{20,}$/.test(v);
+const OKG = v => /^[A-Za-z0-9_.\-]{30,}$/.test(v), OKO = v => /^sk-or-[A-Za-z0-9_.\-]{20,}$/.test(v);
 if (get("kG", "") && !OKG(get("kG", ""))) put("kG", "");
 if (get("kO", "") && !OKO(get("kO", ""))) put("kO", "");
 $("kG").value = get("kG", ""); $("kO").value = get("kO", "");
@@ -208,8 +208,9 @@ function autoAssign(){
 ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value)));
 
 async function loadModels(){
-  const kG = $("kG").value.trim(), kO = $("kO").value.trim();
-  if (kG && !OKG(kG)) { $("loadMsg").textContent = "La clé Gemini n'a pas le bon format : elle doit commencer par AIza. Le navigateur a peut-être rempli un mot de passe. Coche « Afficher les clés » et corrige."; return false; }
+  const kG = $("kG").value.replace(/\s+/g, ""), kO = $("kO").value.replace(/\s+/g, "");
+  $("kG").value = kG; $("kO").value = kO;
+  if (kG && !OKG(kG)) { $("loadMsg").textContent = "Ceci n'est pas une clé Gemini : une clé fait au moins 30 caractères, sans espace ni @. Le navigateur a peut-être rempli un mot de passe. Efface la case et colle la clé copiée dans AI Studio."; return false; }
   if (kO && !OKO(kO)) { $("loadMsg").textContent = "La clé OpenRouter n'a pas le bon format : elle doit commencer par sk-or-. Coche « Afficher les clés » et corrige."; return false; }
   put("kG", kG); put("kO", kO); keyState();
   const list = [], msg = [];
