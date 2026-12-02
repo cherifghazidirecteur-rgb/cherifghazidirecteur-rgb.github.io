@@ -169,7 +169,7 @@ const OB = "https://openrouter.ai/api/v1/";
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 11;
+const APPV = 12;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -460,7 +460,7 @@ async function run(){
   const kG = $("kG").value.trim(), kO = $("kO").value.trim();
   if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return; }
   const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG);
-  if (kG !== get("kG", "") || kO !== get("kO", "") || !models.length || ROLES.some(id => bad($(id).value) || get("bad", []).includes($(id).value))) {
+  if (kG !== get("kG", "") || kO !== get("kO", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
     const b = $("btnGo"); b.disabled = true; b.textContent = "Préparation des IA…";
     const ok = await loadModels();
     b.disabled = false; b.textContent = "Lancer l'équipe";
