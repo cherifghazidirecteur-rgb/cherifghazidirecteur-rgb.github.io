@@ -169,7 +169,7 @@ const OB = "https://openrouter.ai/api/v1/";
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 10;
+const APPV = 11;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -209,7 +209,7 @@ function pick(re, exclude){
   const m = models.find(x => re.test(x.v) && !(exclude || []).includes(x.v));
   return m ? m.v : "";
 }
-const STRONG = ["deepseek","qwen","glm","kimi","moonshot","nemotron-3-ultra","gpt-oss","gemma-4-31b","ernie","llama-4","llama-3.3","nemotron-3.5-lightning","gemma-4","mistral","hermes","nemotron","gemma"];
+const STRONG = ["deepseek","qwen","glm","kimi","moonshot","nemotron-3-ultra","gpt-oss","gemma-4-31b","nemotron-3.5-lightning","ernie","llama-4","llama-3.3","nemotron-3.5-lightning","gemma-4","mistral","hermes","nemotron","gemma"];
 function rankOR(){
   return models.filter(m => m.v.startsWith("o:") && m.v !== "o:openrouter/free" && !/(toolcall|tiny|mini|nano|-vl|vision|coder|embed|lyria|music|audio|image|tts|guard)/i.test(m.v) && !/[-_/:](?:0\.\d+|1|1\.\d+|2|3|4|7|8)b\b/i.test(m.v))
     .map(m => ({ v: m.v, r: (i => i < 0 ? 99 : i)(STRONG.findIndex(k => m.v.toLowerCase().includes(k))) }))
@@ -225,9 +225,10 @@ function gRank(){
 }
 function autoAssign(){
   const gr = gRank();
-  const gFlash = gr.find(v => !/lite/i.test(v)) || gr[0] || "";
-  const gLite = gr.find(v => /lite/i.test(v) && v !== gFlash) || gr.find(v => v !== gFlash) || "";
-  const gThird = gr.find(v => v !== gFlash && v !== gLite) || "";
+  const gFull = gr.filter(v => !/lite/i.test(v)), gL = gr.filter(v => /lite/i.test(v));
+  const gFlash = gFull[0] || gr[0] || "";
+  const gLite = gFull[1] || gL[0] || gr.find(v => v !== gFlash) || "";
+  const gThird = gFull[2] || gL[0] || gr.find(v => v !== gFlash && v !== gLite) || "";
   const or = rankOR(), fam = new Set(), orD = [];
   or.forEach(v => { const f = v.slice(2).split("/")[0]; if (!fam.has(f)) { fam.add(f); orD.push(v); } });
   const auto = pick(/^o:openrouter\/free/);
@@ -237,10 +238,10 @@ function autoAssign(){
   const map = {};
   map.mS = take(gFlash, orD[0]);
   map.mA = take(orD[0], gLite);
-  map.mC = take(orD[1], gLite);
+  map.mC = take(gLite, orD[1]);
+  map.mC2 = take(orD[1], gThird);
   map.mR = take(orD[2], gThird);
-  map.mC2 = take(gLite, orD[3]);
-  map.mP = take(orD[3], gThird, auto);
+  map.mP = take(gThird, orD[3], auto);
   ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
 }
 ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value)));
@@ -374,9 +375,13 @@ function maskText(t){
 }
 function label(v){ const m = models.find(x => x.v === v); return m ? m.t : v.replace(/^[go]:/, "").replace("models/", ""); }
 
+function tfetch(url, opt, ms){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 60000);
+  return fetch(url, { ...opt, signal: c.signal }).catch(e => { throw Object.assign(new Error(e.name === "AbortError" ? "délai dépassé (IA trop lente)" : "réseau : " + e.message), { status: 0 }); }).finally(() => clearTimeout(t));
+}
 async function callOnce(sel, prompt){
   if (sel.startsWith("g:")) {
-    const r = await fetch(GB + sel.slice(2) + ":generateContent", {
+    const r = await tfetch(GB + sel.slice(2) + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": $("kG").value.trim() },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } })
@@ -391,7 +396,7 @@ async function callOnce(sel, prompt){
   const id = sel.slice(2), list = [id];
   rankOR().map(v => v.slice(2)).filter(v => v !== id).slice(0, 2).forEach(v => list.push(v));
   if (list.length < 3 && id !== "openrouter/free") list.push("openrouter/free");
-  const r = await fetch(OB + "chat/completions", {
+  const r = await tfetch(OB + "chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "Equipe IA" },
     body: JSON.stringify({ model: id, models: list, temperature: 0.2, messages: [{ role: "user", content: prompt }] })
@@ -404,25 +409,33 @@ async function callOnce(sel, prompt){
   return { text, used: "o:" + (j.model || id) };
 }
 const fatal = e => e.status === 401 || e.status === 403 || /API key not valid|API_KEY_INVALID|No API key/i.test(e.message);
+function markFail(v){ const f = get("fail", {}); f[v] = Date.now(); put("fail", f); }
 function markBad(v, e){
+  if (e.status === 503 || e.status === 429 || e.status === 0) markFail(v);
   if (e.status === 404 || /no longer available|not found|not supported|deprecated|retired|limit: 0\b/i.test(e.message)) {
     const b = get("bad", []); if (!b.includes(v)) { b.push(v); put("bad", b); }
   }
 }
 function backups(sel, tried){
-  const list = [], hasG = !!$("kG").value.trim(), hasO = !!$("kO").value.trim();
-  if (sel.startsWith("g:")) { if (hasG) gRank().forEach(v => list.push(v)); if (hasO) list.push("o:openrouter/free"); }
-  else { if (hasO && sel !== "o:openrouter/free") list.push("o:openrouter/free"); if (hasG) gRank().forEach(v => list.push(v)); }
-  return list.filter(v => !tried.includes(v));
+  const hasG = !!$("kG").value.trim(), hasO = !!$("kO").value.trim();
+  const G = hasG ? gRank().filter(v => !/lite/i.test(v)).concat(gRank().filter(v => /lite/i.test(v))) : [];
+  const O = hasO ? rankOR().concat(["o:openrouter/free"]) : [];
+  const first = sel.startsWith("g:") ? G : O, second = sel.startsWith("g:") ? O : G, list = [];
+  for (let i = 0; i < Math.max(first.length, second.length); i++) { if (first[i]) list.push(first[i]); if (second[i]) list.push(second[i]); }
+  const failed = get("fail", {}), now = Date.now();
+  return [...new Set(list)].filter(v => !tried.includes(v) && !(failed[v] && now - failed[v] < 10 * 60000));
 }
 async function call(sel, prompt){
-  const tried = [sel]; let last;
-  try { return await callOnce(sel, prompt); }
-  catch (e) { last = e; markBad(sel, e); if (fatal(e)) throw e; }
-  for (const b of backups(sel, tried).slice(0, 4)) {
-    tried.push(b);
-    try { const r = await callOnce(b, prompt); r.note = "secours"; return r; }
-    catch (e) { last = e; markBad(b, e); if (fatal(e)) throw e; }
+  const f = get("fail", {}), recent = f[sel] && Date.now() - f[sel] < 10 * 60000;
+  const alt = backups(sel, [sel]).slice(0, 4);
+  const order = recent ? alt.concat([sel]) : [sel].concat(alt);
+  let last;
+  for (const m of order) {
+    try {
+      const r = await callOnce(m, prompt);
+      if (m !== sel) { r.note = "secours"; r.why = label(sel) + " : " + (last ? last.message : "saturée il y a moins de 10 min").slice(0, 90); }
+      return r;
+    } catch (e) { last = e; markBad(m, e); if (fatal(e)) throw e; }
   }
   throw last;
 }
@@ -486,8 +499,8 @@ async function run(){
   $("final").textContent = final;
   done.forEach(x => {
     const d = document.createElement("details");
-    const s = document.createElement("summary"); s.textContent = x.name + " · " + label(x.used) + (x.err ? " — échec" : "");
-    const o = document.createElement("div"); o.className = "out"; o.textContent = x.err ? x.err : x.text;
+    const s = document.createElement("summary"); s.textContent = x.name + " · " + label(x.used) + (x.err ? " — échec" : x.why ? " (relais)" : "");
+    const o = document.createElement("div"); o.className = "out"; o.textContent = (x.why ? "Relais : " + x.why + "\n\n" : "") + (x.err ? x.err : x.text);
     d.append(s, o); $("details").appendChild(d);
   });
   const total = ((Date.now() - t0) / 1000).toFixed(0);
