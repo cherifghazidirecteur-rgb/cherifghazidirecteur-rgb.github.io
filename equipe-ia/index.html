@@ -115,9 +115,9 @@ a{color:var(--acc)}
   <div class="card">
     <h2>Clés gratuites</h2>
     <label for="kG">Clé Gemini</label>
-    <input id="kG" type="text" class="secret" name="cle-gemini" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis aistudio.google.com">
+    <input id="kG" type="text" class="secret" name="cle-gemini" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis aistudio.google.com">
     <label for="kO">Clé OpenRouter</label>
-    <input id="kO" type="text" class="secret" name="cle-openrouter" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis openrouter.ai">
+    <input id="kO" type="text" class="secret" name="cle-openrouter" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis openrouter.ai">
     <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
     <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
     <div id="loadMsg" class="hint"></div>
@@ -197,6 +197,8 @@ ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value))
 
 async function loadModels(){
   const kG = $("kG").value.trim(), kO = $("kO").value.trim();
+  if (kG && !/^AIza[\w-]{30,}$/.test(kG)) { $("loadMsg").textContent = "La clé Gemini n'a pas le bon format : elle doit commencer par AIza. Le navigateur a peut-être rempli un mot de passe. Coche « Afficher les clés » et corrige."; return; }
+  if (kO && !/^sk-or-[\w-]{20,}$/.test(kO)) { $("loadMsg").textContent = "La clé OpenRouter n'a pas le bon format : elle doit commencer par sk-or-. Coche « Afficher les clés » et corrige."; return; }
   put("kG", kG); put("kO", kO); keyState();
   const list = [], msg = [];
   $("loadMsg").textContent = "Chargement…";
