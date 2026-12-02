@@ -34,7 +34,7 @@ button:disabled{opacity:.5}
 .hint{font-size:13px;color:var(--soft);margin-top:6px}
 .warn{background:var(--warn);border-color:transparent;font-size:14px}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
-.seg button{flex:1;min-height:40px;background:transparent;font-weight:500}
+.seg button{flex:1;min-height:40px;padding:6px 4px;background:transparent;font-weight:500;font-size:14px}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:700}
 .agent{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .agent:last-child{border:0}
@@ -77,9 +77,11 @@ a{color:var(--acc)}
     <input id="r" placeholder="Ex. : +13,6 % soit +150 000 DT">
     <label>Mode</label>
     <div class="seg" id="mode">
-      <button type="button" data-m="fast">Rapide · 2 IA</button>
-      <button type="button" data-m="full" class="on">Complet · 3 IA</button>
+      <button type="button" data-m="fast">Rapide · 3 IA</button>
+      <button type="button" data-m="full">Complet · 4 IA</button>
+      <button type="button" data-m="six" class="on">Équipe · 6 IA</button>
     </div>
+    <div class="hint">« Équipe · 6 IA » : 6 IA différentes avec les deux clés (Gemini + OpenRouter).</div>
     <div class="check"><input type="checkbox" id="mask" checked><label for="mask" style="margin:0;font-weight:400">Masquer comptes, RIB, CIN, téléphones et e-mails</label></div>
     <button class="main" id="btnGo" type="button">Lancer l'équipe</button>
   </div>
@@ -96,6 +98,7 @@ a{color:var(--acc)}
       <button id="btnCopy" type="button">Copier</button>
       <button id="btnShare" type="button">Partager</button>
     </div>
+    <button id="btnNapkin" type="button" style="width:100%;margin-top:8px">Créer un visuel avec Napkin</button>
     <div id="copyMsg" class="hint"></div>
     <div id="details" style="margin-top:8px"></div>
   </div>
@@ -129,7 +132,9 @@ a{color:var(--acc)}
     <h2>Rôles</h2>
     <label for="mA">Analyste</label><select id="mA"></select>
     <label for="mC">Contrôleur (recalcule seul)</label><select id="mC"></select>
+    <label for="mC2">Second contrôleur (autre méthode)</label><select id="mC2"></select>
     <label for="mR">Red Team (cherche les failles)</label><select id="mR"></select>
+    <label for="mP">Stratège (plan d'action)</label><select id="mP"></select>
     <label for="mS">Chef d'équipe (synthèse)</label><select id="mS"></select>
     <p class="hint">Une IA différente par rôle rend le contrôle plus fiable. Si une IA échoue, l'appli passe à une IA de secours.</p>
   </div>
@@ -148,11 +153,11 @@ a{color:var(--acc)}
 const $ = id => document.getElementById(id);
 const GB = "https://generativelanguage.googleapis.com/v1beta/";
 const OB = "https://openrouter.ai/api/v1/";
-const ROLES = ["mA","mC","mR","mS"];
+const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
 let models = get("models", []);
-let mode = get("mode", "full");
+let mode = get("mode", "six");
 let lastRun = null;
 
 /* ---------- navigation ---------- */
@@ -205,13 +210,21 @@ function gRank(){
 function autoAssign(){
   const gr = gRank();
   const gFlash = gr.find(v => !/lite/i.test(v)) || gr[0] || "";
-  const gLite = gr.find(v => /lite/i.test(v) && v !== gFlash) || gr.find(v => v !== gFlash) || gFlash;
-  const gThird = gr.find(v => v !== gFlash && v !== gLite) || gLite;
-  const or = rankOR(), auto = pick(/^o:openrouter\/free/);
-  const ctrl = or[0] || gLite || auto;
-  const red = or.find(v => v !== ctrl && v.split("/")[0] !== ctrl.split("/")[0]) || or[1] || (or.length ? auto : gThird) || gFlash;
-  const ana = gFlash || or.find(v => v !== ctrl && v !== red) || auto || ctrl;
-  const map = { mA: ana, mC: ctrl, mR: red, mS: gFlash || auto || ctrl };
+  const gLite = gr.find(v => /lite/i.test(v) && v !== gFlash) || gr.find(v => v !== gFlash) || "";
+  const gThird = gr.find(v => v !== gFlash && v !== gLite) || "";
+  const or = rankOR(), fam = new Set(), orD = [];
+  or.forEach(v => { const f = v.slice(2).split("/")[0]; if (!fam.has(f)) { fam.add(f); orD.push(v); } });
+  const auto = pick(/^o:openrouter\/free/);
+  const pool = [...new Set([gFlash, ...orD, gLite, gThird, ...or, auto].filter(Boolean))];
+  const used = new Set();
+  const take = (...c) => { const v = c.find(x => x && !used.has(x)) || pool.find(x => !used.has(x)) || c.find(Boolean) || pool[0] || ""; used.add(v); return v; };
+  const map = {};
+  map.mS = take(gFlash, orD[0]);
+  map.mA = take(orD[0], gLite);
+  map.mC = take(orD[1], gLite);
+  map.mR = take(orD[2], gThird);
+  map.mC2 = take(gLite, orD[3]);
+  map.mP = take(orD[3], gThird, auto);
   ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
 }
 ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value)));
@@ -390,11 +403,14 @@ async function run(){
   const btn = $("btnGo"); btn.disabled = true; btn.textContent = "L'équipe travaille…";
   $("progress").hidden = false; $("result").hidden = true; $("agents").innerHTML = ""; $("details").innerHTML = ""; $("copyMsg").textContent = "";
   const t0 = Date.now();
-  const jobs = [
-    { name: "Analyste", sel: $("mA").value, p: RULES + "\nRôle : ANALYSTE. Traite la demande avec méthode. Montre chaque calcul étape par étape, puis la conclusion et les actions.\n\n" + c.text },
-    { name: "Contrôleur", sel: $("mC").value, p: RULES + "\nRôle : CONTRÔLEUR INDÉPENDANT. Refais tout le calcul seul. Ne suppose jamais qu'un chiffre est juste. Liste chaque chiffre recalculé." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text }
-  ];
-  if (mode === "full") jobs.push({ name: "Red Team", sel: $("mR").value, p: RULES + "\nRôle : RED TEAM. Cherche les failles : données manquantes, hypothèses fragiles, erreurs de méthode, risques. Pour chaque faille, donne la parade. 6 points maximum.\n\n" + c.text });
+  const J = {
+    A: { name: "Analyste", sel: $("mA").value, p: RULES + "\nRôle : ANALYSTE. Traite la demande avec méthode. Montre chaque calcul étape par étape, puis la conclusion.\n\n" + c.text },
+    C: { name: "Contrôleur", sel: $("mC").value, p: RULES + "\nRôle : CONTRÔLEUR INDÉPENDANT. Refais tout le calcul seul. Ne suppose jamais qu'un chiffre est juste. Liste chaque chiffre recalculé." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text },
+    C2: { name: "Second contrôleur", sel: $("mC2").value, p: RULES + "\nRôle : SECOND CONTRÔLEUR. Vérifie par une autre méthode : ordre de grandeur, recoupement des totaux, vraisemblance des chiffres. Signale tout chiffre douteux ou toute donnée incohérente.\n\n" + c.text },
+    R: { name: "Red Team", sel: $("mR").value, p: RULES + "\nRôle : RED TEAM. Cherche les failles : données manquantes, hypothèses fragiles, erreurs de méthode, risques. Pour chaque faille, donne la parade. 6 points maximum.\n\n" + c.text },
+    P: { name: "Stratège", sel: $("mP").value, p: RULES + "\nRôle : STRATÈGE. Propose 3 à 5 actions concrètes et réalistes, avec pour chacune : objectif chiffré si possible, responsable type, délai. Ne refais pas les calculs.\n\n" + c.text }
+  };
+  const jobs = (mode === "fast" ? ["A","C"] : mode === "full" ? ["A","C","R"] : ["A","C","C2","R","P"]).map(k => J[k]);
   const chefSt = (() => { jobs.forEach(j => j.st = row(j.name + " · " + label(j.sel))); return row("Chef d'équipe · " + label($("mS").value)); })();
   const done = await Promise.all(jobs.map(j => {
     setSt(j.st, "run", "en cours");
@@ -410,7 +426,7 @@ async function run(){
   } else {
     setSt(chefSt, "run", "en cours");
     const s = Date.now();
-    const pS = RULES + "\nRôle : CHEF D'ÉQUIPE. Compare les travaux ci-dessous. Revérifie toi-même chaque chiffre clé.\nRends exactement :\n1. Résultat final (chiffres vérifiés)\n2. Points d'accord\n3. Écarts entre agents et chiffre retenu, avec la raison\n4. Risques à traiter\n5. Niveau de confiance : élevé, moyen ou faible, avec la raison\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n");
+    const pS = RULES + "\nRôle : CHEF D'ÉQUIPE. Compare les travaux ci-dessous. Revérifie toi-même chaque chiffre clé.\nRends exactement :\n1. Résultat final (chiffres vérifiés)\n2. Points d'accord\n3. Écarts entre agents et chiffre retenu, avec la raison\n4. Risques à traiter\n5. Plan d'action retenu (si un stratège a répondu)\n6. Niveau de confiance : élevé, moyen ou faible, avec la raison\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n");
     try { const res = await call($("mS").value, pS); final = res.text; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · secours" : "")); done.push({ name: "Chef d'équipe", ...res }); }
     catch (e) { setSt(chefSt, "ko", "échec"); final = "Synthèse impossible (" + e.message + "). Lis les réponses des agents ci-dessous."; }
   }
@@ -441,6 +457,13 @@ $("btnShare").addEventListener("click", async () => {
   const t = $("final").textContent;
   if (navigator.share) { try { await navigator.share({ title: "Résultat", text: t }); } catch (e) {} }
   else { try { await navigator.clipboard.writeText(t); $("copyMsg").textContent = "Partage indisponible : texte copié."; } catch (e) {} }
+});
+
+$("btnNapkin").addEventListener("click", async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText($("final").textContent); ok = true; } catch (e) {}
+  $("copyMsg").textContent = ok ? "Résultat copié. Dans Napkin : Visuals > By pasting my text > colle (Ctrl+V ou appui long > Coller)." : "Copie refusée : copie le résultat à la main, puis colle-le dans Napkin.";
+  window.open("https://app.napkin.ai/", "_blank", "noopener");
 });
 
 /* ---------- historique ---------- */
