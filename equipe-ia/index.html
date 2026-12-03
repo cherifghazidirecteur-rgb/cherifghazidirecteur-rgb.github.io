@@ -71,8 +71,9 @@ a{color:var(--acc)}
       <button id="btnFile" type="button">Importer des fichiers</button>
       <button id="btnClear" type="button">Vider</button>
     </div>
-    <input type="file" id="file" multiple accept=".csv,.txt,.md,.json,.xml,.html,.htm,.rtf,.xlsx,.xls,.xlsm,.ods,.pdf,.docx,.pptx,.odt,.odp" hidden>
+    <input type="file" id="file" multiple accept=".csv,.txt,.md,.json,.xml,.html,.htm,.rtf,.xlsx,.xls,.xlsm,.ods,.pdf,.docx,.pptx,.odt,.odp,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/*" hidden>
     <div id="fileMsg" class="hint"></div>
+    <div class="hint">Photos et PDF scannés : ils sont envoyés à Google (Gemini) pour être lus. Pas de documents clients.</div>
     <label for="r">Résultat à contrôler (facultatif)</label>
     <input id="r" placeholder="Ex. : +13,6 % soit +150 000 DT">
     <label>Mode</label>
@@ -322,12 +323,70 @@ function lib(name){
 async function readPDF(buf){
   const P = await lib("pdf");
   P.GlobalWorkerOptions.workerSrc = CDN + "pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-  const doc = await P.getDocument({ data: buf }).promise, out = [];
+  const doc = await P.getDocument({ data: buf }).promise, out = [], scanned = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const c = await (await doc.getPage(i)).getTextContent();
-    out.push("Page " + i + "\n" + c.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+\n/g, "\n").trim());
+    const page = await doc.getPage(i), c = await page.getTextContent();
+    const t = c.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+\n/g, "\n").trim();
+    if (t.replace(/\s/g, "").length < 40) {
+      const v = page.getViewport({ scale: 1.6 }), cv = document.createElement("canvas");
+      cv.width = v.width; cv.height = v.height;
+      await page.render({ canvasContext: cv.getContext("2d"), viewport: v }).promise;
+      scanned.push({ i, url: cv.toDataURL("image/jpeg", 0.82) });
+      out.push(null);
+    } else out.push("Page " + i + "\n" + t);
   }
-  return out.join("\n\n");
+  for (let k = 0; k < scanned.length; k += 4) {
+    const grp = scanned.slice(k, k + 4);
+    $("fileMsg").textContent = "Lecture des pages scannées " + grp[0].i + " à " + grp[grp.length - 1].i + "…";
+    const txt = await visionRead(grp.map(g => g.url), grp.length > 1 ? "Ces images sont les pages " + grp.map(g => g.i).join(", ") + " d'un document. Commence chaque page par « Page N »." : "");
+    out[grp[0].i - 1] = (grp.length > 1 ? "" : "Page " + grp[0].i + "\n") + txt;
+  }
+  return out.filter(x => x !== null).join("\n\n");
+}
+async function imageToJpeg(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error("format d'image non lisible (enregistre-la en JPG ou PNG)")); im.src = url; });
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv.toDataURL("image/jpeg", 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+const VISION_PROMPT = "Transcris fidèlement, en français, tout le texte et tous les chiffres visibles. Rends les tableaux ligne par ligne, colonnes séparées par « ; ». Garde les montants exacts. N'invente rien : écris [illisible] pour une partie illisible. Si l'image ne contient pas de texte, décris en 2 phrases ce qu'elle montre. Ne commente pas.";
+async function visionOnce(sel, extra, urls){
+  const prompt = VISION_PROMPT + (extra ? " " + extra : "");
+  if (sel.startsWith("g:")) {
+    const parts = [{ text: prompt }].concat(urls.map(u => ({ inline_data: { mime_type: "image/jpeg", data: u.split(",")[1] } })));
+    const r = await tfetch(GB + sel.slice(2) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": $("kG").value.trim() },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0 } }) }, 90000);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || ("erreur " + r.status)), { status: r.status });
+    const t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
+    if (!t) throw new Error("réponse vide"); return t;
+  }
+  const content = [{ type: "text", text: prompt }].concat(urls.map(u => ({ type: "image_url", image_url: { url: u } })));
+  const r = await tfetch(OB + "chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim() },
+    body: JSON.stringify({ model: sel.slice(2), temperature: 0, messages: [{ role: "user", content }] }) }, 90000);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw Object.assign(new Error((j.error && j.error.message) || ("erreur " + r.status)), { status: r.status });
+  const t = ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "").trim();
+  if (!t) throw new Error("réponse vide"); return t;
+}
+async function visionRead(urls, extra){
+  const kG = $("kG").value.trim(), kO = $("kO").value.trim();
+  if (!kG && !kO) throw new Error("ajoute ta clé Gemini dans Réglages pour lire les images");
+  if (!models.length) await loadModels();
+  const failed = get("fail", {}), now = Date.now(), fresh = v => !(failed[v] && now - failed[v] < 10 * 60000);
+  const G = kG ? gRank().filter(v => /lite/i.test(v)).concat(gRank().filter(v => !/lite/i.test(v))).filter(fresh) : [];
+  const O = kO ? models.filter(m => /^o:.*(-vl|vision|omni)/i.test(m.v)).map(m => m.v).concat(["o:nvidia/nemotron-3.5-super-vl:free"]) : [];
+  const order = [...new Set(G.slice(0, 3).concat(O.slice(0, 2)))];
+  let last;
+  for (const m of order) {
+    try { return await visionOnce(m, extra, urls); }
+    catch (e) { last = e; markBad(m, e); if (fatal(e)) break; }
+  }
+  throw new Error("lecture de l'image impossible (" + ((last && last.message) || "aucune IA disponible").slice(0, 80) + ")");
 }
 async function readDOCX(buf){ const M = await lib("mammoth"); return (await M.extractRawText({ arrayBuffer: buf })).value.replace(/\n{3,}/g, "\n\n").trim(); }
 async function readPPTX(buf){
@@ -354,6 +413,7 @@ async function readAny(f){
     return wb.SheetNames.map(s => "Feuille « " + s + " »\n" + X.utils.sheet_to_csv(wb.Sheets[s], { FS: ";", blankrows: false })).join("\n\n");
   }
   if (n.endsWith(".pdf")) return readPDF(await buf());
+  if (/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/.test(n) || /^image\//.test(f.type)) return visionRead([await imageToJpeg(f)], "");
   if (n.endsWith(".docx")) return readDOCX(await buf());
   if (n.endsWith(".pptx")) return readPPTX(await buf());
   if (/\.(odt|odp)$/.test(n)) return readODF(await buf());
