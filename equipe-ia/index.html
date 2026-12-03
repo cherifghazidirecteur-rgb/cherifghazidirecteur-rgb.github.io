@@ -143,8 +143,9 @@ a{color:var(--acc)}
     <input id="kG" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-gemini" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis aistudio.google.com">
     <label for="kO">Clé OpenRouter</label>
     <input id="kO" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-openrouter" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis openrouter.ai">
-    <label for="kZ" hidden>Clé Z.ai (GLM, gratuite)</label>
-    <input hidden id="kZ" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-zai" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis z.ai (facultatif)">
+    <label for="kZ" class="zonly" hidden>Clé Z.ai (GLM, gratuite)</label>
+    <div class="hint zonly" hidden>Clé sur <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener">z.ai/manage-apikey/apikey-list</a>. GLM devient la 7e IA de l'équipe.</div>
+    <input hidden id="kZ" type="text" class="secret zonly" readonly onfocus="this.removeAttribute('readonly')" name="cle-zai" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis z.ai (facultatif)">
     <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
     <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
     <div id="loadMsg" class="hint"></div>
@@ -184,14 +185,15 @@ const $ = id => document.getElementById(id);
 const GB = "https://generativelanguage.googleapis.com/v1beta/";
 const OB = "https://openrouter.ai/api/v1/";
 const ZB = "https://api.z.ai/api/paas/v4/";
-// Z.ai exige un envoi JSON que le navigateur ne peut pas faire vers son serveur (CORS) : appel direct désactivé.
-const ZOK = false;
-// Z.ai refuse l'en-tête Authorization venant d'un navigateur : la clé passe dans l'adresse (HTTPS, vers Z.ai seulement).
-const zUrl = () => ZB + "chat/completions?Authorization=" + encodeURIComponent("Bearer " + $("kZ").value.trim());
+// Z.ai refuse les appels directs d'un navigateur (CORS) : on passe par le relais Cloudflare de Ghazi.
+const ZRELAY = "https://equipe-ia-glm.cherif-ghazi-by-dc.workers.dev/";
+const ZOK = !!ZRELAY;
+const zUrl = () => ZRELAY;
+const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "Bearer " + $("kZ").value.trim() });
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 14;
+const APPV = 15;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -215,6 +217,7 @@ $("kG").value = get("kG", ""); $("kO").value = get("kO", ""); $("kZ").value = ge
 $("showK").addEventListener("change", e => { ["kG","kO","kZ"].forEach(id => $(id).classList.toggle("secret", !e.target.checked)); });
 function keyState(){
   const g = !!$("kG").value.trim(), o = !!$("kO").value.trim(), z = ZOK && !!$("kZ").value.trim();
+  const b6 = document.querySelector('#mode button[data-m="six"]'); if (b6) b6.textContent = z ? "Équipe · 7 IA" : "Équipe · 6 IA";
   $("keyState").textContent = g || o || z ? [g ? "Gemini ✓" : "", o ? "OpenRouter ✓" : "", z ? "GLM ✓" : ""].filter(Boolean).join(" ") : "Clés à saisir";
 }
 ["kG","kO","kZ"].forEach(id => $(id).addEventListener("input", keyState));
@@ -263,7 +266,7 @@ function autoAssign(){
   map.mA = take(orD[1], gFlash);
   map.mC = take(gFlash, orD[2]);
   map.mC2 = take(orD[2], gLite);
-  map.mR = take(pick(/^z:glm-4\.7/), gLite, orD[3]);
+  map.mR = take(gLite, orD[3]);
   map.mP = take(gThird, orD[3], auto);
   ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
 }
@@ -396,7 +399,7 @@ async function visionOnce(sel, extra, urls){
   }
   const content = [{ type: "text", text: prompt }].concat(urls.map(u => ({ type: "image_url", image_url: { url: u } })));
   const isZ = sel.startsWith("z:");
-  const r = await tfetch(isZ ? zUrl() : OB + "chat/completions", { method: "POST", headers: isZ ? { "Content-Type": "text/plain" } : { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim() },
+  const r = await tfetch(isZ ? zUrl() : OB + "chat/completions", { method: "POST", headers: isZ ? zHeaders() : { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim() },
     body: JSON.stringify({ model: sel.slice(2), temperature: 0, messages: [{ role: "user", content }] }) }, 90000);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(new Error((j.error && j.error.message) || ("erreur " + r.status)), { status: r.status });
@@ -509,7 +512,7 @@ async function callOnce(sel, prompt){
     return { text, used: sel };
   }
   if (sel.startsWith("z:")) {
-    const rz = await tfetch(zUrl(), { method: "POST", headers: { "Content-Type": "text/plain" },
+    const rz = await tfetch(zUrl(), { method: "POST", headers: zHeaders(),
       body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, messages: [{ role: "user", content: prompt }] }) });
     const jz = await rz.json().catch(() => ({}));
     if (!rz.ok || jz.error) throw Object.assign(new Error((rz.status === 429 ? "quota GLM atteint. " : "") + ((jz.error && (jz.error.message || jz.error.code)) || ("erreur " + rz.status))), { status: rz.status });
@@ -571,6 +574,7 @@ function ctx(){
   const q = maskText($("q").value.trim()), d = maskText($("d").value.trim()), r = maskText($("r").value.trim());
   return { q, r, text: "Demande : " + q + (d ? "\n\nDonnées :\n" + d : "") + (r ? "\n\nRésultat proposé à contrôler : " + r : "") };
 }
+if (ZOK) document.querySelectorAll(".zonly").forEach(e => e.hidden = false);
 function showFinal(t){
   const box = $("final"); box.textContent = "";
   const m = /^\s*\**\s*À retenir\s*\**\s*:?\s*\**\s*([^\n]+)\n?/i.exec(t || "");
@@ -626,6 +630,7 @@ async function run(){
     P: { name: "Stratège", sel: $("mP").value, p: RULES + "\nRôle : STRATÈGE. Propose 3 à 5 actions concrètes et réalistes, avec pour chacune : objectif chiffré si possible, responsable type, délai. Ne refais pas les calculs.\n\n" + c.text }
   };
   const jobs = (mode === "fast" ? ["A","C"] : mode === "full" ? ["A","C","R"] : ["A","C","C2","R","P"]).map(k => J[k]);
+  if (mode === "six" && ZOK && $("kZ").value.trim()) jobs.push({ name: "Contrôleur GLM", sel: "z:glm-4.7-flash", p: RULES + "\nRôle : TROISIÈME CONTRÔLEUR. Refais seul chaque calcul, sans te fier aux chiffres fournis. Liste chaque chiffre recalculé, puis signale toute erreur d'unité ou de méthode." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text });
   const chefSt = (() => { jobs.forEach(j => j.st = row(j.name + " · " + label(j.sel))); return row("Chef d'équipe · " + label($("mS").value)); })();
   const done = await Promise.all(jobs.map(j => {
     setSt(j.st, "run", "en cours");
