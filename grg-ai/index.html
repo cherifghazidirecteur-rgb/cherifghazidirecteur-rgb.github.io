@@ -84,7 +84,7 @@ a{color:var(--acc)}
       <button type="button" data-m="full">Complet · 4 IA</button>
       <button type="button" data-m="six" class="on">Équipe · 6 IA</button>
     </div>
-    <div class="hint">« Équipe · 6 IA » : 6 IA différentes avec les deux clés (Gemini + OpenRouter).</div>
+    <div class="hint" id="modeHint">« Équipe » : 6 IA différentes avec les clés Gemini et OpenRouter, 7 avec GLM.</div>
     <div class="check"><input type="checkbox" id="mask" checked><label for="mask" style="margin:0;font-weight:400">Masquer comptes, RIB, CIN, téléphones et e-mails</label></div>
     <button class="main" id="btnGo" type="button">Lancer l'équipe</button>
     <details id="extBox" style="margin-top:12px">
@@ -220,6 +220,7 @@ $("showK").addEventListener("change", e => { ["kG","kO","kZ"].forEach(id => $(id
 function keyState(){
   const g = !!$("kG").value.trim(), o = !!$("kO").value.trim(), z = ZOK && !!$("kZ").value.trim();
   const b6 = document.querySelector('#mode button[data-m="six"]'); if (b6) b6.textContent = z ? "Équipe · 7 IA" : "Équipe · 6 IA";
+  const mh = $("modeHint"); if (mh) mh.textContent = z ? "« Équipe · 7 IA » : 7 IA différentes (Gemini, OpenRouter et GLM) se contrôlent." : "« Équipe · 6 IA » : 6 IA différentes avec les clés Gemini et OpenRouter.";
   $("keyState").textContent = g || o || z ? [g ? "Gemini ✓" : "", o ? "OpenRouter ✓" : "", z ? "GLM ✓" : ""].filter(Boolean).join(" ") : "Clés à saisir";
 }
 ["kG","kO","kZ"].forEach(id => $(id).addEventListener("input", keyState));
