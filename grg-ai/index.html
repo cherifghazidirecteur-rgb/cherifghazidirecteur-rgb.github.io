@@ -17,6 +17,7 @@ header{background:var(--nav);color:#f4f2ee;padding:calc(env(safe-area-inset-top)
 header img{width:30px;height:30px;border-radius:8px}
 header h1{font-size:19px;margin:0;flex:1}
 #keyState{font-size:13px;opacity:.85}
+#btnInstall{background:#c8341f;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer}
 main{padding:14px 14px 96px;max-width:720px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:17px;margin:0 0 8px}
@@ -59,7 +60,7 @@ a{color:var(--acc)}
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt=""><h1>GRG-AI</h1><span id="keyState"></span></header>
+<header><img src="icon-192.png" alt=""><h1>GRG-AI</h1><button id="btnInstall" type="button" hidden>Installer</button><span id="keyState"></span></header>
 <main>
 
 <section class="view on" id="v-team">
@@ -584,6 +585,16 @@ function ctx(){
   const q = maskText($("q").value.trim()), d = maskText($("d").value.trim()), r = maskText($("r").value.trim());
   return { q, r, text: "Demande : " + q + (d ? "\n\nDonnées :\n" + d : "") + (r ? "\n\nRésultat proposé à contrôler : " + r : "") };
 }
+/* ---------- installation ---------- */
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("btnInstall").hidden = false; });
+window.addEventListener("appinstalled", () => { installEvt = null; $("btnInstall").hidden = true; });
+$("btnInstall").addEventListener("click", async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (_) {}
+  installEvt = null; $("btnInstall").hidden = true;
+});
 if (ZOK) document.querySelectorAll(".zonly").forEach(e => e.hidden = false);
 function showFinal(t){
   const box = $("final"); box.textContent = "";
