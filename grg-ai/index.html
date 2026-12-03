@@ -110,6 +110,7 @@ a{color:var(--acc)}
   <div class="card" id="result" hidden>
     <h2>Résultat final</h2>
     <div id="final"></div>
+    <button class="main" id="btnRetry" type="button" hidden>Relancer la synthèse</button>
     <div class="row" style="margin-top:12px">
       <button id="btnCopy" type="button">Copier</button>
       <button id="btnShare" type="button">Partager</button>
@@ -554,12 +555,14 @@ function backups(sel, tried){
   const failed = get("fail", {}), now = Date.now();
   return [...new Set(list)].filter(v => !tried.includes(v) && !(failed[v] && now - failed[v] < 10 * 60000));
 }
-async function call(sel, prompt){
+async function call(sel, prompt, budget){
   const f = get("fail", {}), recent = f[sel] && Date.now() - f[sel] < 10 * 60000;
   const alt = backups(sel, [sel]).slice(0, 4);
   const order = recent ? alt.concat([sel]) : [sel].concat(alt);
+  const t0 = Date.now();
   let last;
   for (const m of order) {
+    if (last && Date.now() - t0 > (budget || 90000)) break;
     try {
       const r = await callOnce(m, prompt);
       if (m !== sel) { r.note = "secours"; r.why = label(sel) + " : " + (last ? last.message : "saturée il y a moins de 10 min").slice(0, 90); }
@@ -569,6 +572,28 @@ async function call(sel, prompt){
   throw last;
 }
 
+function waitOnline(ms){
+  return new Promise(res => {
+    const ok = () => navigator.onLine && document.visibilityState === "visible";
+    if (ok()) return res(true);
+    const t = setInterval(() => { if (ok()) { clearInterval(t); clearTimeout(k); res(true); } }, 1000);
+    const k = setTimeout(() => { clearInterval(t); res(false); }, ms);
+  });
+}
+async function callChef(sel, prompt){
+  try { return await call(sel, prompt, 120000); }
+  catch (e) {
+    await waitOnline(90000); await new Promise(r => setTimeout(r, 1500));
+    const r = await call(sel, prompt, 120000); r.note = r.note || "reprise"; return r;
+  }
+}
+let wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (on && "wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (_) {}
+}
 // GLM : on essaie seulement les modèles GLM, sans relais vers une autre IA (le 7e avis doit rester un avis GLM).
 async function callGLM(prompt){
   const f = get("fail", {}), list = ["z:glm-4.7-flash", "z:glm-4.5-flash"].filter(m => !(f[m] && Date.now() - f[m] < 10 * 60000));
@@ -585,6 +610,17 @@ function ctx(){
   const q = maskText($("q").value.trim()), d = maskText($("d").value.trim()), r = maskText($("r").value.trim());
   return { q, r, text: "Demande : " + q + (d ? "\n\nDonnées :\n" + d : "") + (r ? "\n\nRésultat proposé à contrôler : " + r : "") };
 }
+let chefRetry = null;
+$("btnRetry").addEventListener("click", async () => {
+  if (!chefRetry) return;
+  const b = $("btnRetry"); b.disabled = true; b.textContent = "Synthèse en cours…"; keepAwake(true);
+  try {
+    const res = await callChef(chefRetry.sel, chefRetry.p); chefRetry = null; b.hidden = true;
+    showFinal(res.text);
+    if (lastRun) { lastRun.final = res.text; const h = get("hist", []); if (h[0] && h[0].date === lastRun.date && h[0].q === lastRun.q) { h[0].final = res.text; put("hist", h); } }
+  } catch (e) { $("final").textContent = "Toujours pas de connexion. Vérifie le Wi-Fi ou les données mobiles, puis touche à nouveau « Relancer la synthèse »."; }
+  b.disabled = false; b.textContent = "Relancer la synthèse"; keepAwake(false);
+});
 /* ---------- installation ---------- */
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("btnInstall").hidden = false; });
@@ -640,7 +676,7 @@ async function run(){
     b.disabled = false; b.textContent = "Lancer l'équipe";
     if (!ok || ROLES.some(id => bad($(id).value))) { show("set"); return; }
   }
-  const btn = $("btnGo"); btn.disabled = true; btn.textContent = "L'équipe travaille…";
+  const btn = $("btnGo"); btn.disabled = true; btn.textContent = "L'équipe travaille…"; keepAwake(true);
   $("progress").hidden = false; $("result").hidden = true; $("agents").innerHTML = ""; $("details").innerHTML = ""; $("copyMsg").textContent = "";
   const t0 = Date.now();
   const J = {
@@ -668,10 +704,11 @@ async function run(){
     setSt(chefSt, "run", "en cours");
     const s = Date.now();
     const pS = RULES + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : retiens une seule réponse, la plus juste, et assume-la. Ne présente jamais plusieurs options, ne dis jamais « selon les travaux », ne décris pas les désaccords : si deux chiffres diffèrent, garde le bon après recalcul, sans commentaire. Si une donnée manque, retiens l'hypothèse la plus prudente et dis-le en une ligne. Ta réponse est remise telle quelle à la direction : n'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRends exactement, sans rien avant ni après :\nÀ retenir : UNE phrase de 30 mots maximum avec le chiffre clé et la décision. " + (c.r ? "Commence par « Ton chiffre " + c.r + " est juste. » ou « Ton chiffre " + c.r + " est faux : le bon chiffre est … ». " : "") + "Le lecteur ne doit rien avoir à chercher ni à choisir.\n1. Réponse : l'explication en 1 à 3 phrases nettes, chiffres à l'appui.\n2. Chiffres clés : 3 à 6 lignes « libellé : valeur ».\n3. Décision : 3 à 5 actions concrètes, dans l'ordre de priorité, chacune avec responsable et délai.\n4. Vigilance : 1 à 3 points maximum, chacun avec sa parade.\n5. Fiabilité des chiffres : élevée, moyenne ou faible. Juge seulement la justesse des calculs ; les données absentes vont dans Vigilance.\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") + (ext ? "\n\n### Avis externes (à vérifier comme les autres)\n" + ext : "");
-    try { const res = await call($("mS").value, pS); final = res.text; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · secours" : "")); done.push({ name: "Chef d'équipe", ...res }); }
-    catch (e) { setSt(chefSt, "ko", "échec"); final = "Synthèse impossible (" + e.message + "). Lis les réponses des agents ci-dessous."; }
+    chefRetry = { sel: $("mS").value, p: pS };
+    try { const res = await callChef($("mS").value, pS); final = res.text; chefRetry = null; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); done.push({ name: "Chef d'équipe", ...res }); }
+    catch (e) { setSt(chefSt, "ko", "échec"); final = "Connexion internet coupée pendant la synthèse finale. Touche « Relancer la synthèse » : les contrôles déjà faits sont gardés."; }
   }
-  showFinal(final);
+  showFinal(final); keepAwake(false); $("btnRetry").hidden = !chefRetry;
   const box = document.createElement("details"), sum = document.createElement("summary");
   const total = ((Date.now() - t0) / 1000).toFixed(0);
   sum.textContent = "Détail des contrôles (" + ok.length + "/" + jobs.length + " IA · " + total + " s)";
