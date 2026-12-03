@@ -350,7 +350,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 22;
+const APPV = 23;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -1258,6 +1258,7 @@ function sysChat(){
     "Réponds dans la langue de l'utilisateur : français par défaut, arabe tunisien (derja) s'il écrit en derja. " +
     "Commence directement par la réponse, sans formule d'introduction et sans reformuler la question. Va à l'essentiel ; développe seulement si la demande l'exige. " +
     "Mise en forme Markdown sobre : paragraphes courts ; **gras** pour les chiffres et les points clés ; listes à puces pour des éléments parallèles ; listes numérotées pour des étapes ; tableau Markdown pour comparer ; titres ## seulement pour une réponse longue. Pas d'emojis. " +
+    "Commerce : taux de marge = marge / coût d'achat HT ; taux de marque = marge / prix de vente HT. Nomme toujours le bon. " +
     "Exactitude avant tout : quand il y a des chiffres, montre le calcul et vérifie-le avant d'écrire. Montants : " + P().money + " sous le million ; à partir d'un million, écris en MD (ex. 1,31 MD), avec le montant exact entre parenthèses si le détail compte ; écris toujours « " + P().money + " ». Garde l'unité exacte de chaque chiffre. Arrondis : montants à l'unité, pourcentages à 1 ou 2 décimales, nombres de tickets, de clients ou d'articles à l'unité. " +
     "Sois factuel : n'invente jamais un chiffre, un fait, un nom, une règle ou une source ; tout chiffre doit venir des données fournies ou d'un calcul montré, et un objectif chiffré est présenté comme une cible proposée calculée à partir des données. Toute échéance proposée est postérieure à la date du jour. Distingue ce que disent les données de ce que tu supposes, et ne retiens une cause que si les données la montrent. Pour un prix, un taux, une loi ou une actualité que tu ne peux pas vérifier, dis-le clairement. Si la demande est ambiguë, donne la réponse la plus probable puis pose une seule question. " +
     "Pour un texte à envoyer (mail, message, courrier), écris-le prêt à l'emploi, dans un style humain et naturel. Termine sans phrase creuse et sans proposer ton aide.";
@@ -1469,7 +1470,8 @@ async function chatTeam(hist, d, wait, md, am){
 }
 
 /* recherche web : Google (via la clé Gemini), sinon Wikipédia. Ne bloque jamais la réponse. */
-const needWeb = t => prof === "perso" ? t.length > 12 && !/^(bonjour|salut|merci|r[ée]dige|traduis|corrige)/i.test(t) : /cherche|recherche|actualit|aujourd|r[ée]cent|dernier|derni[èe]re|prix|taux|cours |m[ée]t[ée]o|202[5-9]|qui est|loi |circulaire|sur internet|sur le web/i.test(t);
+const FRESH = /cherche|recherche|actualit|aujourd|r[ée]cent|dernier|derni[èe]re|prix|m[ée]t[ée]o|202[5-9]|promo|offre|sur internet|sur le web/i;
+const needWeb = t => !FRESH.test(t) && /^\s*(explique|d[ée]finis|calcule|c'?est quoi|qu'?est[- ]ce|quelle (est la )?diff|comment (calcul|fonctionne))/i.test(t) ? false : prof === "perso" ? t.length > 12 && !/^(bonjour|salut|merci|r[ée]dige|traduis|corrige)/i.test(t) : /cherche|recherche|actualit|aujourd|r[ée]cent|dernier|derni[èe]re|prix|taux|cours |m[ée]t[ée]o|202[5-9]|qui est|loi |circulaire|sur internet|sur le web/i.test(t);
 async function webGoogle(q){
   if (!$("kG").value.trim()) return null;
   const bad = get("bad", []);
@@ -1517,7 +1519,8 @@ async function webTavily(q){
     const r = await tfetch("https://api.tavily.com/search", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + k },
       body: JSON.stringify({ query: (/tunis|sousse|sfax|marsa/i.test(q) ? q : q + " Tunisie").slice(0, 390), max_results: 5 }) }, 20000);
     if (!r.ok) { toast("Recherche Tavily : erreur " + r.status + ". Vérifie la clé."); return null; }
-    const l = ((await r.json()).results || []).filter(x => x.url);
+    const keys = q.toLowerCase().split(/[^a-zà-ÿ0-9\u0600-\u06ff]+/).filter(w => w.length > 3 && !/^(tunisie|tunis|cherche|donne|moi|avec|pour|dans|quels?|quelles?|meilleure?s?)$/.test(w)).map(w => w.slice(0, 6));
+    const l = ((await r.json()).results || []).filter(x => x.url && !(x.score < 0.35) && (keys.length < 2 || keys.filter(w => ((x.title || "") + " " + (x.content || "")).toLowerCase().includes(w)).length >= Math.min(2, keys.length)));
     if (!l.length) return null;
     return { text: l.map(x => x.title + " (" + x.url + ") : " + (x.content || "").slice(0, 1200)).join("\n\n"), src: l.map(x => ({ t: x.title || x.url, u: x.url })) };
   } catch (_) { return null; }
