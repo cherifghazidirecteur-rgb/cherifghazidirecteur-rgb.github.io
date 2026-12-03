@@ -1,4 +1,4 @@
-const CACHE = "equipe-ia-v14";
+const CACHE = "equipe-ia-v15";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
