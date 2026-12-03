@@ -513,7 +513,7 @@ async function callOnce(sel, prompt){
   }
   if (sel.startsWith("z:")) {
     const rz = await tfetch(zUrl(), { method: "POST", headers: zHeaders(),
-      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, messages: [{ role: "user", content: prompt }] }) });
+      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] }) }, 60000);
     const jz = await rz.json().catch(() => ({}));
     if (!rz.ok || jz.error) throw Object.assign(new Error((rz.status === 429 ? "quota GLM atteint. " : "") + ((jz.error && (jz.error.message || jz.error.code)) || ("erreur " + rz.status))), { status: rz.status });
     const cz = jz.choices && jz.choices[0] && jz.choices[0].message, tz = ((cz && cz.content) || "").trim();
@@ -564,6 +564,16 @@ async function call(sel, prompt){
       if (m !== sel) { r.note = "secours"; r.why = label(sel) + " : " + (last ? last.message : "saturée il y a moins de 10 min").slice(0, 90); }
       return r;
     } catch (e) { last = e; markBad(m, e); if (fatal(e)) throw e; }
+  }
+  throw last;
+}
+
+// GLM : on essaie seulement les modèles GLM, sans relais vers une autre IA (le 7e avis doit rester un avis GLM).
+async function callGLM(prompt){
+  const f = get("fail", {}), list = ["z:glm-4.7-flash", "z:glm-4.5-flash"].filter(m => !(f[m] && Date.now() - f[m] < 10 * 60000));
+  let last = new Error("GLM saturé, réessaie dans 10 min");
+  for (const m of (list.length ? list : ["z:glm-4.5-flash"])) {
+    try { const r = await callOnce(m, prompt); if (m !== "z:glm-4.7-flash") r.note = "GLM 4.5"; return r; } catch (e) { last = e; markBad(m, e); }
   }
   throw last;
 }
@@ -630,13 +640,13 @@ async function run(){
     P: { name: "Stratège", sel: $("mP").value, p: RULES + "\nRôle : STRATÈGE. Propose 3 à 5 actions concrètes et réalistes, avec pour chacune : objectif chiffré si possible, responsable type, délai. Ne refais pas les calculs.\n\n" + c.text }
   };
   const jobs = (mode === "fast" ? ["A","C"] : mode === "full" ? ["A","C","R"] : ["A","C","C2","R","P"]).map(k => J[k]);
-  if (mode === "six" && ZOK && $("kZ").value.trim()) jobs.push({ name: "Contrôleur GLM", sel: "z:glm-4.7-flash", p: RULES + "\nRôle : TROISIÈME CONTRÔLEUR. Refais seul chaque calcul, sans te fier aux chiffres fournis. Liste chaque chiffre recalculé, puis signale toute erreur d'unité ou de méthode." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text });
+  if (mode === "six" && ZOK && $("kZ").value.trim()) jobs.push({ name: "Contrôleur GLM", sel: "z:glm-4.7-flash", only: true, p: RULES + "\nRôle : TROISIÈME CONTRÔLEUR. Refais seul chaque calcul, sans te fier aux chiffres fournis. Liste chaque chiffre recalculé, puis signale toute erreur d'unité ou de méthode." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text });
   const chefSt = (() => { jobs.forEach(j => j.st = row(j.name + " · " + label(j.sel))); return row("Chef d'équipe · " + label($("mS").value)); })();
   const done = await Promise.all(jobs.map(j => {
     setSt(j.st, "run", "en cours");
     const s = Date.now();
-    return call(j.sel, j.p).then(res => { setSt(j.st, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · secours" : "")); return { name: j.name, ...res }; })
-      .catch(e => { setSt(j.st, "ko", "échec"); return { name: j.name, err: e.message, used: j.sel }; });
+    return (j.only ? callGLM(j.p) : call(j.sel, j.p)).then(res => { setSt(j.st, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); return { name: j.name, ...res }; })
+      .catch(e => { setSt(j.st, "ko", j.only ? "indisponible" : "échec"); return { name: j.name, err: e.message, used: j.sel }; });
   }));
   const ok = done.filter(x => x.text);
   let final = "";
