@@ -1,6 +1,6 @@
 {
-  "name": "GRC-AI",
-  "short_name": "GRC-AI",
+  "name": "GRG-AI",
+  "short_name": "GRG-AI",
   "description": "Plusieurs IA gratuites travaillent en équipe et se contrôlent.",
   "start_url": "./",
   "scope": "./",
