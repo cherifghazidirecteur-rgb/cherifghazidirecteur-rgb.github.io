@@ -350,7 +350,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 23;
+const APPV = 24;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -1284,7 +1284,7 @@ async function verifyAnswer(hist, am, c){
     try {
       const r = await callOnce(m, p), t = (r.text || "").trim();
       if (/^\W*ok\b/i.test(t) && t.length < 120) am.check = "ok";
-      else if (t.length >= Math.min(200, am.text.length * 0.5)) { const cc = calcCheck(t); am.text = cc.text; am.check = "fixed"; }
+      else if (t.length >= Math.min(200, am.text.length * 0.5)) { const cc = calcCheck(t); am.text = fixMarge(cc.text); am.check = "fixed"; }
       else continue;
       am.checkBy = r.used; break;
     } catch (e) { markBad(m, e); }
@@ -1513,6 +1513,24 @@ async function addWeb(hist, wait){
 }
 const noSrc = "\n\n> Réponse sans source web : à vérifier avant d'agir.";
 const srcMd = (w, asked) => asked && !(w && w.src.length) ? noSrc : w && w.src.length ? "\n\n**Sources**\n" + w.src.map(x => "- [" + x.t.replace(/[\[\]]/g, "") + "](" + x.u + ")").join("\n") : "";
+function fixMarge(t){
+  const num = x => x.replace(/[^\d,.]/g, "").replace(",", ".");
+  const cas = new Set([...t.matchAll(/(?:\bCA\b|chiffre d.affaires|prix de vente)[^\n]*/gi)].flatMap(m => [...m[0].replace(/\*/g, "").matchAll(/\d[\d\s,.]*(?=\s*(?:DT|Dt|TND|MD))/g)].map(x => num(x[0]))));
+  let fixed = false;
+  const out = t.split("\n").map(l => {
+    if (!/taux de marge/i.test(l)) return l;
+    const d = /(?:÷|\/)\s*(\d[\d\s,.]*)/.exec(l.replace(/\*/g, ""));
+    if (!d || !cas.has(num(d[1]))) return l;
+    fixed = true; return l.replace(/taux de marge( brute)?/i, "Taux de marque");
+  }).join("\n");
+  return fixed ? out + "\n\n> Nom corrigé : marge ÷ prix de vente = **taux de marque**. Le **taux de marge** est marge ÷ coût d'achat." : t;
+}
+/* une offre ou une actualité d'une année passée est écartée si aucune année n'est demandée */
+function stale(q, x){
+  if (!/promo|offre|actualit|cette semaine|aujourd|ce mois|prix/i.test(q) || /20\d\d/.test(q)) return false;
+  const y = ((x.title || "") + " " + (x.url || "")).match(/(?<!\d)20[12]\d(?!\d)/g);
+  return !!y && Math.max(...y.map(Number)) < new Date().getFullYear();
+}
 async function webTavily(q){
   const k = $("kT").value.trim(); if (!k) return null;
   try {
@@ -1520,7 +1538,7 @@ async function webTavily(q){
       body: JSON.stringify({ query: (/tunis|sousse|sfax|marsa/i.test(q) ? q : q + " Tunisie").slice(0, 390), max_results: 5 }) }, 20000);
     if (!r.ok) { toast("Recherche Tavily : erreur " + r.status + ". Vérifie la clé."); return null; }
     const keys = q.toLowerCase().split(/[^a-zà-ÿ0-9\u0600-\u06ff]+/).filter(w => w.length > 3 && !/^(tunisie|tunis|cherche|donne|moi|avec|pour|dans|quels?|quelles?|meilleure?s?)$/.test(w)).map(w => w.slice(0, 6));
-    const l = ((await r.json()).results || []).filter(x => x.url && !(x.score < 0.35) && (keys.length < 2 || keys.filter(w => ((x.title || "") + " " + (x.content || "")).toLowerCase().includes(w)).length >= Math.min(2, keys.length)));
+    const l = ((await r.json()).results || []).filter(x => x.url && !(x.score < 0.35) && !stale(q, x) && (keys.length < 2 || keys.filter(w => ((x.title || "") + " " + (x.content || "")).toLowerCase().includes(w)).length >= Math.min(2, keys.length)));
     if (!l.length) return null;
     return { text: l.map(x => x.title + " (" + x.url + ") : " + (x.content || "").slice(0, 1200)).join("\n\n"), src: l.map(x => ({ t: x.title || x.url, u: x.url })) };
   } catch (_) { return null; }
@@ -1556,7 +1574,7 @@ async function answer(c){
     const web = await addWeb(hist, wait);
     if (chatAbort.signal.aborted) throw Object.assign(new Error("arrêt demandé"), { stopped: true });
     const r = cmode === "team" && prof !== "perso" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat(), hist, md, wait, am);
-    am.text = r.text; am.used = r.used;
+    am.text = fixMarge(r.text); am.used = r.used;
     const cc = calcCheck(am.text); if (cc.fixes) { am.text = cc.text; am.calcFix = cc.fixes; }
     am.secs = secs(t0);
     am.text += srcMd(web, hist[hist.length - 1].content.includes("\n\nConsigne : réponds toujours"));
