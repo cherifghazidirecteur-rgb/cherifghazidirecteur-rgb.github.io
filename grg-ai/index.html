@@ -350,7 +350,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 21;
+const APPV = 22;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -389,7 +389,15 @@ if (get("kZ", "") && !OKZ(get("kZ", ""))) put("kZ", "");
 if (get("kG", "") && !OKG(get("kG", ""))) put("kG", "");
 if (get("kO", "") && !OKO(get("kO", ""))) put("kO", "");
 $("kG").value = get("kG", ""); $("kO").value = get("kO", ""); $("kZ").value = get("kZ", ""); $("kQ").value = get("kQ", ""); $("kX").value = get("kX", "");
-$("kX").addEventListener("input", () => put("kX", $("kX").value));
+/* une clé collée dans la mauvaise case est replacée au bon endroit */
+function fixKX(){
+  const v = $("kX").value.trim(), id = /^gsk_/.test(v) ? "kQ" : /^tvly-/.test(v) ? "kT" : /^sk-or-/.test(v) ? "kO" : "";
+  if (id) {
+    $("kX").value = ""; put("kX", "");
+    setTimeout(() => { $(id).value = v; $(id).dispatchEvent(new Event("input")); $("loadMsg").textContent = "Clé replacée dans la bonne case. Touche « Enregistrer et charger les IA gratuites »."; }, 0);
+  } else put("kX", $("kX").value);
+}
+$("kX").addEventListener("input", fixKX);
 const off = v => String(get("kX", "")).toLowerCase().split(",").map(x => x.trim()).filter(x => x.length > 2).some(x => v.toLowerCase().includes(x));
 function rankQ(){
   const bad = get("bad", []), rk = v => /gpt-oss-120b/i.test(v) ? 0 : /qwen/i.test(v) ? 1 : 2;
@@ -1669,7 +1677,7 @@ $("btnChats").addEventListener("click", () => {
   dr.appendChild(pan); dr.addEventListener("click", e => { if (e.target === dr) dr.remove(); });
   document.body.appendChild(dr);
 });
-paintMode(); applyProfile();
+paintMode(); applyProfile(); fixKX();
 ["kZ"].forEach(id => $(id).addEventListener("input", paintMode));
 
 /* ---------- veilles : recherches programmées, entièrement modifiables ---------- */
