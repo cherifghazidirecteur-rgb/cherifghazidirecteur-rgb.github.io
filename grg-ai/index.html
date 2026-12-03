@@ -292,6 +292,7 @@ header h1{white-space:nowrap}
     <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
     <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
     <div id="loadMsg" class="hint"></div>
+    <p class="hint">Version de l'application : <b id="appv"></b></p>
     <p class="hint">Les clés restent sur ce téléphone. Chaque clé part seulement vers son service (Google, OpenRouter, Groq, Z.ai, Tavily).<br>
     Gemini : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a><br>
     OpenRouter : <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (sans moyen de paiement)</p>
@@ -350,7 +351,8 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 24;
+const APPV = 25;
+$("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
