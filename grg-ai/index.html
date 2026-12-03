@@ -327,7 +327,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 17;
+const APPV = 18;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -1322,8 +1322,9 @@ function chatOrder(sel){
   if (list.length > 1) return list;
   return [...new Set(list.concat([sel], mix, restO, Z))].filter(v => v && !bad.includes(v));
 }
-function chatStream(sel, sys, hist, md, wait, am, hedgeMs){
-  const order = chatOrder(sel);
+function chatStream(sel, sys, hist, md, wait, am, hedgeMs, cut){
+  cut = cut || [];
+  const order = chatOrder(sel).filter(v => !cut.includes(v));
   return new Promise((resolve, reject) => {
     let idx = 0, winner = null, running = 0, last = null, over = false, hedge = null;
     const ctrls = [];
@@ -1342,7 +1343,13 @@ function chatStream(sel, sys, hist, md, wait, am, hedgeMs){
       .catch(e => {
         running--;
         if (winner === ac) {
-          if (!e.stopped) markBad(m, e);
+          if (!e.stopped) { markBad(m, e); markFail(m); }
+          /* réponse coupée : une autre IA recommence, 3 essais au plus */
+          if (!e.stopped && !fatal(e) && cut.length < 3 && order.some(v => v !== m)) {
+            over = true; clearTimeout(hedge); md.classList.remove("streaming"); md.innerHTML = ""; wait.hidden = false; wait.textContent = "IA saturée, une autre reprend…";
+            chatStream(sel, sys, hist, md, wait, am, hedgeMs, cut.concat(m)).then(resolve, err => { if (got) { paintMd(md, got); am.err = "Réponse incomplète : les IA gratuites sont saturées. Touche « Régénérer » dans une minute."; resolve({ text: got, used: m }); } else reject(err); });
+            return;
+          }
           if (got) { am.err = e.stopped ? "Réponse arrêtée." : "Réponse coupée (" + e.message + "). Touche « Régénérer »."; end(true, { text: got, used: m }); }
           else end(false, e);
           return;
@@ -1462,7 +1469,7 @@ async function answer(c){
   const upto = c.msgs.length;
   c.msgs.push(am);
   const d = document.createElement("div"); d.className = "msg ai";
-  const wait = document.createElement("div"); wait.className = "wait"; wait.textContent = cmode === "team" ? "L'équipe se met au travail…" : "Réflexion…";
+  const wait = document.createElement("div"); wait.className = "wait"; wait.textContent = cmode === "team" && prof !== "perso" ? "L'équipe se met au travail…" : "Réflexion…";
   const md = document.createElement("div"); md.className = "md";
   d.append(wait, md); $("thread").appendChild(d); scrollEnd(true);
   chatAbort = new AbortController();
