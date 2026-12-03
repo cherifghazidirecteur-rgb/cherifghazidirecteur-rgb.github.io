@@ -143,13 +143,12 @@ a{color:var(--acc)}
     <input id="kG" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-gemini" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis aistudio.google.com">
     <label for="kO">Clé OpenRouter</label>
     <input id="kO" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-openrouter" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis openrouter.ai">
-    <label for="kZ">Clé Z.ai (GLM, gratuite)</label>
-    <input id="kZ" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-zai" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis z.ai (facultatif)">
+    <label for="kZ" hidden>Clé Z.ai (GLM, gratuite)</label>
+    <input hidden id="kZ" type="text" class="secret" readonly onfocus="this.removeAttribute('readonly')" name="cle-zai" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis z.ai (facultatif)">
     <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
     <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
     <div id="loadMsg" class="hint"></div>
-    <p class="hint">Les clés restent sur ce téléphone. Elles partent seulement vers Google, OpenRouter et Z.ai.<br>
-    Z.ai : <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener">z.ai/manage-apikey/apikey-list</a> (clé « Standard », modèles Flash gratuits)<br>
+    <p class="hint">Les clés restent sur ce téléphone. Elles partent seulement vers Google et OpenRouter.<br>
     Gemini : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a><br>
     OpenRouter : <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (sans moyen de paiement)</p>
   </div>
@@ -185,6 +184,8 @@ const $ = id => document.getElementById(id);
 const GB = "https://generativelanguage.googleapis.com/v1beta/";
 const OB = "https://openrouter.ai/api/v1/";
 const ZB = "https://api.z.ai/api/paas/v4/";
+// Z.ai exige un envoi JSON que le navigateur ne peut pas faire vers son serveur (CORS) : appel direct désactivé.
+const ZOK = false;
 // Z.ai refuse l'en-tête Authorization venant d'un navigateur : la clé passe dans l'adresse (HTTPS, vers Z.ai seulement).
 const zUrl = () => ZB + "chat/completions?Authorization=" + encodeURIComponent("Bearer " + $("kZ").value.trim());
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
@@ -213,7 +214,7 @@ if (get("kO", "") && !OKO(get("kO", ""))) put("kO", "");
 $("kG").value = get("kG", ""); $("kO").value = get("kO", ""); $("kZ").value = get("kZ", "");
 $("showK").addEventListener("change", e => { ["kG","kO","kZ"].forEach(id => $(id).classList.toggle("secret", !e.target.checked)); });
 function keyState(){
-  const g = !!$("kG").value.trim(), o = !!$("kO").value.trim(), z = !!$("kZ").value.trim();
+  const g = !!$("kG").value.trim(), o = !!$("kO").value.trim(), z = ZOK && !!$("kZ").value.trim();
   $("keyState").textContent = g || o || z ? [g ? "Gemini ✓" : "", o ? "OpenRouter ✓" : "", z ? "GLM ✓" : ""].filter(Boolean).join(" ") : "Clés à saisir";
 }
 ["kG","kO","kZ"].forEach(id => $(id).addEventListener("input", keyState));
@@ -299,7 +300,7 @@ async function loadModels(){
       msg.push(free.length + " IA gratuites OpenRouter");
     } catch (e) { msg.push("OpenRouter : " + e.message); }
   }
-  if (kZ) {
+  if (kZ && ZOK) {
     ["glm-4.7-flash", "glm-4.5-flash"].forEach(m => list.push({ v: "z:" + m, t: "Z.ai · " + m.replace("glm-", "GLM ").replace("-flash", " Flash") + " (gratuit)" }));
     msg.push("2 IA GLM gratuites");
   }
@@ -409,7 +410,7 @@ async function visionRead(urls, extra){
   const failed = get("fail", {}), now = Date.now(), fresh = v => !(failed[v] && now - failed[v] < 10 * 60000);
   const G = kG ? gRank().filter(v => /lite/i.test(v)).concat(gRank().filter(v => !/lite/i.test(v))).filter(fresh) : [];
   const O = kO ? models.filter(m => /^o:.*(-vl|vision|omni)/i.test(m.v)).map(m => m.v).concat(["o:nvidia/nemotron-3.5-super-vl:free"]) : [];
-  const Zv = $("kZ").value.trim() ? ["z:glm-4.6v-flash"] : [];
+  const Zv = ZOK && $("kZ").value.trim() ? ["z:glm-4.6v-flash"] : [];
   const order = [...new Set(G.slice(0, 3).concat(Zv, O.slice(0, 2)))];
   let last;
   for (const m of order) {
@@ -540,7 +541,7 @@ function markBad(v, e){
   }
 }
 function backups(sel, tried){
-  const hasG = !!$("kG").value.trim(), hasO = !!$("kO").value.trim(), hasZ = !!$("kZ").value.trim();
+  const hasG = !!$("kG").value.trim(), hasO = !!$("kO").value.trim(), hasZ = ZOK && !!$("kZ").value.trim();
   const G = hasG ? gRank().filter(v => !/lite/i.test(v)).concat(gRank().filter(v => /lite/i.test(v))) : [];
   const O = hasO ? rankOR().concat(["o:openrouter/free"]) : [];
   const Zm = hasZ ? ["z:glm-4.7-flash", "z:glm-4.5-flash"] : [];
@@ -605,7 +606,7 @@ async function run(){
   const c = ctx(), ext = maskText($("ext").value.trim());
   if (!c.q) { $("q").focus(); return; }
   const kG = $("kG").value.trim(), kO = $("kO").value.trim();
-  if (!kG && !kO && !kZ) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini, OpenRouter ou Z.ai)."; return; }
+  if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return; }
   const kZ = $("kZ").value.trim();
   const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG) || (v.startsWith("z:") && !kZ);
   if (kG !== get("kG", "") || kO !== get("kO", "") || kZ !== get("kZ", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
