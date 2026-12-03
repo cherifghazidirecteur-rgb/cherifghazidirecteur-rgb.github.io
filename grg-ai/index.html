@@ -280,13 +280,19 @@ header h1{white-space:nowrap}
     <label for="kZ" class="zonly" hidden>Clé Z.ai (GLM, gratuite)</label>
     <div class="hint zonly" hidden>Clé sur <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener">z.ai/manage-apikey/apikey-list</a>. GLM devient la 7e IA de l'équipe.</div>
     <input hidden id="kZ" type="text" class="secret zonly" readonly onfocus="this.removeAttribute('readonly')" name="cle-zai" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Depuis z.ai (facultatif)">
+    <label for="kQ">Clé Groq (IA très rapide, gratuite)</label>
+    <input id="kQ" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…">
+    <div class="hint">Clé sur <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, sans carte. Puis touche « Enregistrer et charger ».</div>
     <label for="kT">Clé Tavily (recherche web, gratuite)</label>
     <input id="kT" type="text" class="secret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="tvly-…">
     <div class="hint">Clé sur <a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> : 1 000 recherches gratuites par mois, sans carte. Elle est enregistrée dès la saisie.</div>
+    <label for="kX">IA à ne pas utiliser (facultatif)</label>
+    <input id="kX" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ex. : gemma, nemotron">
+    <div class="hint">Écris une partie du nom, séparée par des virgules. Vide la case pour tout réactiver.</div>
     <div class="check"><input type="checkbox" id="showK"><label for="showK" style="margin:0;font-weight:400">Afficher les clés</label></div>
     <button class="main" id="btnLoad" type="button">Enregistrer et charger les IA gratuites</button>
     <div id="loadMsg" class="hint"></div>
-    <p class="hint">Les clés restent sur ce téléphone. Chaque clé part seulement vers son service (Google, OpenRouter, Z.ai, Tavily).<br>
+    <p class="hint">Les clés restent sur ce téléphone. Chaque clé part seulement vers son service (Google, OpenRouter, Groq, Z.ai, Tavily).<br>
     Gemini : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a><br>
     OpenRouter : <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (sans moyen de paiement)</p>
   </div>
@@ -332,6 +338,10 @@ const $ = id => document.getElementById(id);
 const GB = "https://generativelanguage.googleapis.com/v1beta/";
 const OB = "https://openrouter.ai/api/v1/";
 const ZB = "https://api.z.ai/api/paas/v4/";
+const QB = "https://api.groq.com/openai/v1/";
+const OKQ = v => /^gsk_[A-Za-z0-9]{20,}$/.test(v);
+const kq = () => $("kQ").value.trim();
+const qHeaders = () => ({ "Content-Type": "application/json", "Authorization": "Bearer " + kq() });
 // Z.ai refuse les appels directs d'un navigateur (CORS) : on passe par le relais Cloudflare de Ghazi.
 const ZRELAY = "https://equipe-ia-glm.cherif-ghazi-by-dc.workers.dev/";
 const ZOK = !!ZRELAY;
@@ -340,7 +350,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 20;
+const APPV = 21;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
 let mode = get("mode", "six");
@@ -378,15 +388,22 @@ const OKG = v => /^[A-Za-z0-9_.\-]{30,}$/.test(v), OKO = v => /^sk-or-[A-Za-z0-9
 if (get("kZ", "") && !OKZ(get("kZ", ""))) put("kZ", "");
 if (get("kG", "") && !OKG(get("kG", ""))) put("kG", "");
 if (get("kO", "") && !OKO(get("kO", ""))) put("kO", "");
-$("kG").value = get("kG", ""); $("kO").value = get("kO", ""); $("kZ").value = get("kZ", "");
-$("showK").addEventListener("change", e => { ["kG","kO","kZ"].forEach(id => $(id).classList.toggle("secret", !e.target.checked)); });
+$("kG").value = get("kG", ""); $("kO").value = get("kO", ""); $("kZ").value = get("kZ", ""); $("kQ").value = get("kQ", ""); $("kX").value = get("kX", "");
+$("kX").addEventListener("input", () => put("kX", $("kX").value));
+const off = v => String(get("kX", "")).toLowerCase().split(",").map(x => x.trim()).filter(x => x.length > 2).some(x => v.toLowerCase().includes(x));
+function rankQ(){
+  const bad = get("bad", []), rk = v => /gpt-oss-120b/i.test(v) ? 0 : /qwen/i.test(v) ? 1 : 2;
+  return kq() ? models.filter(m => m.v.startsWith("q:") && !bad.includes(m.v) && !off(m.v)).map(m => m.v).sort((a, b) => rk(a) - rk(b)) : [];
+}
+$("showK").addEventListener("change", e => { ["kG","kO","kZ","kQ"].forEach(id => $(id).classList.toggle("secret", !e.target.checked)); });
 function keyState(){
   const g = !!$("kG").value.trim(), o = !!$("kO").value.trim(), z = ZOK && !!$("kZ").value.trim();
   const b6 = document.querySelector('#mode button[data-m="six"]'); if (b6) b6.textContent = z ? "Équipe · 7 IA" : "Équipe · 6 IA";
   const mh = $("modeHint"); if (mh) mh.textContent = z ? "« Équipe · 7 IA » : 7 IA différentes (Gemini, OpenRouter et GLM) se contrôlent." : "« Équipe · 6 IA » : 6 IA différentes avec les clés Gemini et OpenRouter.";
-  $("keyState").textContent = g || o || z ? [g ? "Gemini ✓" : "", o ? "OpenRouter ✓" : "", z ? "GLM ✓" : ""].filter(Boolean).join(" ") : "Clés à saisir";
+  const q = !!kq();
+  $("keyState").textContent = g || o || z || q ? [q ? "Groq ✓" : "", g ? "Gemini ✓" : "", o ? "OpenRouter ✓" : "", z ? "GLM ✓" : ""].filter(Boolean).join(" ") : "Clés à saisir";
 }
-["kG","kO","kZ"].forEach(id => $(id).addEventListener("input", keyState));
+["kG","kO","kZ","kQ"].forEach(id => $(id).addEventListener("input", keyState));
 keyState();
 
 function fillSelects(){
@@ -401,16 +418,16 @@ function pick(re, exclude){
   const m = models.find(x => re.test(x.v) && !(exclude || []).includes(x.v));
   return m ? m.v : "";
 }
-const STRONG = ["deepseek","qwen","glm","kimi","moonshot","nemotron-3-ultra","gpt-oss","gemma-4-31b","nemotron-3.5-lightning","ernie","llama-4","llama-3.3","nemotron-3.5-lightning","gemma-4","mistral","hermes","nemotron","gemma"];
+const STRONG = ["deepseek","qwen","glm","kimi","moonshot","nemotron-3-ultra","gpt-oss","gemma-4-31b","nemotron-3.5-lightning","llama-4","llama-3.3","gemma-4","mistral","nemotron"];
 function rankOR(){
-  return models.filter(m => m.v.startsWith("o:") && m.v !== "o:openrouter/free" && !/(toolcall|tiny|mini|nano|-vl|vision|coder|embed|lyria|music|audio|image|tts|guard)/i.test(m.v) && !/[-_/:](?:0\.\d+|1|1\.\d+|2|3|4|7|8)b\b/i.test(m.v))
+  return models.filter(m => m.v.startsWith("o:") && !off(m.v) && m.v !== "o:openrouter/free" && !/(toolcall|tiny|mini|nano|-vl|vision|coder|embed|lyria|music|audio|image|tts|guard)/i.test(m.v) && !/[-_/:](?:0\.\d+|1|1\.\d+|2|3|4|7|8)b\b/i.test(m.v))
     .map(m => ({ v: m.v, r: (i => i < 0 ? 99 : i)(STRONG.findIndex(k => m.v.toLowerCase().includes(k))) }))
     .filter(x => x.r < 99).sort((a, b) => a.r - b.r).map(x => x.v);
 }
 const verOf = v => { const m = v.match(/gemini-(\d+(?:\.\d+)?)/i); return m ? parseFloat(m[1]) : 0; };
 function gRank(){
   const bad = get("bad", []);
-  const all = models.filter(m => m.v.startsWith("g:") && !bad.includes(m.v)).map(m => m.v);
+  const every = models.filter(m => m.v.startsWith("g:") && !bad.includes(m.v)).map(m => m.v), kept = every.filter(v => !off(v)), all = kept.length ? kept : every;
   const main = all.filter(v => !/(pro|latest|preview|exp|thinking|gemma)/i.test(v));
   const base = main.length ? main : all;
   return base.slice().sort((a, b) => (/flash/i.test(b) ? 1 : 0) - (/flash/i.test(a) ? 1 : 0) || verOf(b) - verOf(a) || (/lite/i.test(a) ? 1 : 0) - (/lite/i.test(b) ? 1 : 0));
@@ -424,15 +441,16 @@ function autoAssign(){
   const or = rankOR(), fam = new Set(), orD = [];
   or.forEach(v => { const f = v.slice(2).split("/")[0]; if (!fam.has(f)) { fam.add(f); orD.push(v); } });
   const auto = pick(/^o:openrouter\/free/);
-  const pool = [...new Set([gFlash, ...orD, gLite, gThird, ...or, auto].filter(Boolean))];
+  const q = rankQ();
+  const pool = [...new Set([...q.slice(0, 2), gFlash, ...orD, gLite, gThird, ...or, auto].filter(Boolean))];
   const used = new Set();
   const take = (...c) => { const v = c.find(x => x && !used.has(x)) || pool.find(x => !used.has(x)) || c.find(Boolean) || pool[0] || ""; used.add(v); return v; };
   const map = {};
   map.mS = take(orD[0], gFlash);
-  map.mA = take(orD[1], gFlash);
+  map.mA = take(q[0], orD[1], gFlash);
   map.mC = take(gFlash, orD[2]);
   map.mC2 = take(orD[2], gLite);
-  map.mR = take(gLite, orD[3]);
+  map.mR = take(q[1], gLite, orD[3]);
   map.mP = take(gThird, orD[3], auto);
   ROLES.forEach(id => { if (map[id]) { $(id).value = map[id]; put(id, map[id]); } });
 }
@@ -441,10 +459,12 @@ ROLES.forEach(id => $(id).addEventListener("change", () => put(id, $(id).value))
 async function loadModels(){
   const kG = $("kG").value.replace(/\s+/g, ""), kO = $("kO").value.replace(/\s+/g, ""), kZ = $("kZ").value.replace(/\s+/g, "");
   $("kG").value = kG; $("kO").value = kO; $("kZ").value = kZ;
+  const kQ = $("kQ").value.replace(/\s+/g, ""); $("kQ").value = kQ;
+  if (kQ && !OKQ(kQ)) { $("loadMsg").textContent = "La clé Groq n'a pas le bon format : elle commence par gsk_."; return false; }
   if (kZ && !OKZ(kZ)) { $("loadMsg").textContent = "Ceci n'est pas une clé Z.ai : colle la clé copiée sur z.ai."; return false; }
   if (kG && !OKG(kG)) { $("loadMsg").textContent = "Ceci n'est pas une clé Gemini : une clé fait au moins 30 caractères, sans espace ni @. Le navigateur a peut-être rempli un mot de passe. Efface la case et colle la clé copiée dans AI Studio."; return false; }
   if (kO && !OKO(kO)) { $("loadMsg").textContent = "La clé OpenRouter n'a pas le bon format : elle doit commencer par sk-or-. Coche « Afficher les clés » et corrige."; return false; }
-  put("kG", kG); put("kO", kO); put("kZ", kZ); keyState();
+  put("kG", kG); put("kO", kO); put("kZ", kZ); put("kQ", kQ); keyState();
   const list = [], msg = [];
   $("loadMsg").textContent = "Chargement…";
   if (kG) {
@@ -469,6 +489,16 @@ async function loadModels(){
       msg.push(free.length + " IA gratuites OpenRouter");
     } catch (e) { msg.push("OpenRouter : " + e.message); }
   }
+  if (kQ) {
+    try {
+      const r = await fetch(QB + "models", { headers: { "Authorization": "Bearer " + kQ } });
+      const j = await r.json();
+      if (!r.ok) throw new Error((j.error && j.error.message) || ("erreur " + r.status));
+      const qm = (j.data || []).filter(m => m.active !== false && /(gpt-oss-\d+b$|qwen|llama.*(instruct|versatile))/i.test(m.id) && !/(guard|whisper|tts)/i.test(m.id));
+      qm.forEach(m => list.push({ v: "q:" + m.id, t: "Groq · " + m.id.split("/").pop() }));
+      msg.push(qm.length + " IA Groq");
+    } catch (e) { msg.push("Groq : " + e.message); }
+  }
   if (kZ && ZOK) {
     ["glm-4.7-flash", "glm-4.5-flash"].forEach(m => list.push({ v: "z:" + m, t: "Z.ai · " + m.replace("glm-", "GLM ").replace("-flash", " Flash") + " (gratuit)" }));
     msg.push("2 IA GLM gratuites");
@@ -482,8 +512,8 @@ async function loadModels(){
 }
 $("btnLoad").addEventListener("click", loadModels);
 $("btnForget").addEventListener("click", () => {
-  ["kG","kO","kZ","models"].concat(ROLES).forEach(k => { try { localStorage.removeItem("eq_" + k); } catch (e) {} });
-  $("kG").value = ""; $("kO").value = ""; $("kZ").value = ""; models = []; fillSelects(); keyState();
+  ["kG","kO","kZ","kQ","models"].concat(ROLES).forEach(k => { try { localStorage.removeItem("eq_" + k); } catch (e) {} });
+  $("kG").value = ""; $("kO").value = ""; $("kZ").value = ""; $("kQ").value = ""; models = []; fillSelects(); keyState();
   $("loadMsg").textContent = "Clés effacées de ce téléphone.";
 });
 fillSelects();
@@ -659,7 +689,7 @@ function maskText(t){
           .replace(/\b(C\.?I\.?N|t[ée]l[ée]?phone|t[ée]l|gsm|mobile|compte|cpt|RIB|IBAN|carte|n°|num[ée]ro)(\s*[:°.]?\s*)(\d[\d \-]{5,}\d)/gi, (m, k, s) => k + s + "[NUMÉRO MASQUÉ]")
           .replace(/\d[\d \-]{8,}\d/g, m => m.replace(/\D/g, "").length >= 10 ? "[NUMÉRO MASQUÉ]" : m);
 }
-function label(v){ const m = models.find(x => x.v === v); return m ? m.t : v.replace(/^[go]:/, "").replace("models/", ""); }
+function label(v){ const m = models.find(x => x.v === v); return m ? m.t : v.replace(/^[goq]:/, "").replace("models/", ""); }
 
 function tfetch(url, opt, ms){
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 40000);
@@ -678,6 +708,15 @@ async function callOnce(sel, prompt){
     const text = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim();
     if (!text) throw new Error("réponse vide");
     return { text, used: sel };
+  }
+  if (sel.startsWith("q:")) {
+    const rq = await tfetch(QB + "chat/completions", { method: "POST", headers: qHeaders(),
+      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, messages: [{ role: "user", content: prompt }] }) }, 45000);
+    const jq = await rq.json().catch(() => ({}));
+    if (!rq.ok || jq.error) throw Object.assign(new Error((rq.status === 429 || rq.status === 413 ? "limite Groq atteinte. " : "") + ((jq.error && jq.error.message) || ("erreur " + rq.status))), { status: rq.status, groq: true });
+    const cq = jq.choices && jq.choices[0] && jq.choices[0].message, tq = String((cq && cq.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (!tq) throw new Error("réponse vide");
+    return { text: tq, used: sel };
   }
   if (sel.startsWith("z:")) {
     const rz = await tfetch(zUrl(), { method: "POST", headers: zHeaders(),
@@ -703,7 +742,7 @@ async function callOnce(sel, prompt){
   if (!text) throw new Error("réponse vide");
   return { text, used: "o:" + (j.model || id) };
 }
-const fatal = e => e.status === 401 || e.status === 403 || /API key not valid|API_KEY_INVALID|No API key/i.test(e.message);
+const fatal = e => !e.groq && (e.status === 401 || e.status === 403 || /API key not valid|API_KEY_INVALID|No API key/i.test(e.message));
 function markFail(v){ const f = get("fail", {}); f[v] = Date.now(); put("fail", f); }
 function markBad(v, e){
   if (e.status === 503 || e.status === 429 || e.status === 0) markFail(v);
@@ -715,9 +754,9 @@ function backups(sel, tried){
   const hasG = !!$("kG").value.trim(), hasO = !!$("kO").value.trim(), hasZ = ZOK && !!$("kZ").value.trim();
   const G = hasG ? gRank().filter(v => !/lite/i.test(v)).concat(gRank().filter(v => /lite/i.test(v))) : [];
   const O = hasO ? rankOR().concat(["o:openrouter/free"]) : [];
-  const Zm = hasZ ? ["z:glm-4.7-flash", "z:glm-4.5-flash"] : [];
-  const groups = sel.startsWith("g:") ? [G, O, Zm] : sel.startsWith("z:") ? [Zm, G, O] : [O, G, Zm], list = [];
-  for (let i = 0; i < Math.max(G.length, O.length, Zm.length); i++) groups.forEach(gp => { if (gp[i]) list.push(gp[i]); });
+  const Zm = hasZ ? ["z:glm-4.7-flash", "z:glm-4.5-flash"] : [], Q = rankQ();
+  const groups = sel.startsWith("g:") ? [G, Q, O, Zm] : sel.startsWith("z:") ? [Zm, G, Q, O] : sel.startsWith("q:") ? [Q, G, O, Zm] : [O, Q, G, Zm], list = [];
+  for (let i = 0; i < Math.max(G.length, O.length, Zm.length, Q.length); i++) groups.forEach(gp => { if (gp[i]) list.push(gp[i]); });
   const failed = get("fail", {}), now = Date.now();
   const all = [...new Set(list)].filter(v => !tried.includes(v)), free = all.filter(v => !(failed[v] && now - failed[v] < 2 * 60000));
   return free.length ? free : all;
@@ -850,10 +889,10 @@ async function run(){
   const c = ctx(), ext = maskText($("ext").value.trim());
   if (!c.q) { $("q").focus(); return; }
   const kG = $("kG").value.trim(), kO = $("kO").value.trim();
-  if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return; }
+  if (!kG && !kO && !kq()) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Groq, Gemini ou OpenRouter)."; return; }
   const kZ = $("kZ").value.trim();
-  const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG) || (v.startsWith("z:") && !kZ);
-  if (kG !== get("kG", "") || kO !== get("kO", "") || kZ !== get("kZ", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
+  const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG) || (v.startsWith("z:") && !kZ) || (v.startsWith("q:") && !kq());
+  if (kG !== get("kG", "") || kO !== get("kO", "") || kZ !== get("kZ", "") || kq() !== get("kQ", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
     const b = $("btnGo"); b.disabled = true; b.textContent = "Préparation des IA…";
     const ok = await loadModels();
     b.disabled = false; b.textContent = "Lancer l'équipe";
@@ -1191,9 +1230,9 @@ function actsEl(m, i, c){
 /* préparation des IA (même contrôle que « Lancer l'équipe ») */
 async function ensureReady(){
   const kG = $("kG").value.trim(), kO = $("kO").value.trim(), kZ = $("kZ").value.trim();
-  if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return false; }
-  const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG) || (v.startsWith("z:") && !kZ);
-  if (kG !== get("kG", "") || kO !== get("kO", "") || kZ !== get("kZ", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
+  if (!kG && !kO && !kq()) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Groq, Gemini ou OpenRouter)."; return false; }
+  const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG) || (v.startsWith("z:") && !kZ) || (v.startsWith("q:") && !kq());
+  if (kG !== get("kG", "") || kO !== get("kO", "") || kZ !== get("kZ", "") || kq() !== get("kQ", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
     toast("Préparation des IA…");
     const ok = await loadModels();
     if (!ok || ROLES.some(id => bad($(id).value))) { show("set"); return false; }
@@ -1260,6 +1299,7 @@ function buildHistory(c, upto){
   return merged;
 }
 
+const noThink = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "");
 /* appel en flux continu (le texte s'affiche pendant l'écriture) */
 async function streamOnce(sel, sys, hist, onText, own){
   if (sel.startsWith("z:")) {
@@ -1280,6 +1320,14 @@ async function streamOnce(sel, sys, hist, onText, own){
       const p = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       return p.filter(x => !x.thought).map(x => x.text || "").join("");
     };
+  } else if (sel.startsWith("q:")) {
+    url = QB + "chat/completions";
+    opt = { method: "POST", headers: qHeaders(), body: JSON.stringify({ model: sel.slice(2), stream: true, temperature: 0.4, messages: [{ role: "system", content: sys }].concat(hist) }) };
+    pick = j => {
+      if (j.error) throw Object.assign(new Error(j.error.message || "erreur Groq"), { status: 500 });
+      const ch = j.choices && j.choices[0];
+      return (ch && ch.delta && ch.delta.content) || "";
+    };
   } else {
     const id = sel.slice(2), list = [id];
     rankOR().map(v => v.slice(2)).filter(v => v !== id).slice(0, 2).forEach(v => list.push(v));
@@ -1299,7 +1347,7 @@ async function streamOnce(sel, sys, hist, onText, own){
     if (!r.ok) {
       const j = await r.json().catch(() => ({})), e0 = Array.isArray(j) ? j[0] : j;
       const msg = (e0 && e0.error && e0.error.message) || ("erreur " + r.status);
-      throw Object.assign(new Error((r.status === 429 ? "quota atteint. " : r.status === 503 ? "IA saturée. " : "") + msg), { status: r.status });
+      throw Object.assign(new Error((r.status === 429 ? "quota atteint. " : r.status === 503 ? "IA saturée. " : "") + msg), { status: r.status, groq: sel.startsWith("q:") });
     }
     const rd = r.body.getReader(), dec = new TextDecoder();
     let buf = "", text = "";
@@ -1307,7 +1355,7 @@ async function streamOnce(sel, sys, hist, onText, own){
       line = line.trim(); if (!line.startsWith("data:")) return;
       const dt = line.slice(5).trim(); if (!dt || dt === "[DONE]") return;
       let j; try { j = JSON.parse(dt); } catch (_) { return; }
-      const piece = pick(j); if (piece) { text += piece; onText(text); }
+      const piece = pick(j); if (piece) { text += piece; const v = noThink(text); if (v) onText(v); }
     };
     for (;;) {
       const { done, value } = await rd.read(); if (done) break; first = false; arm();
@@ -1315,7 +1363,7 @@ async function streamOnce(sel, sys, hist, onText, own){
       let k; while ((k = buf.indexOf("\n")) >= 0) { eat(buf.slice(0, k)); buf = buf.slice(k + 1); }
     }
     if (buf) eat(buf);
-    text = text.trim(); if (!text) throw new Error("réponse vide");
+    text = noThink(text).trim(); if (!text) throw new Error("réponse vide");
     return { text, used };
   } catch (e) {
     if (e.name === "AbortError") throw Object.assign(new Error(ext && ext.signal.aborted ? "arrêt demandé" : "délai dépassé (IA trop lente)"), { status: 0, stopped: !!(ext && ext.signal.aborted) });
@@ -1323,7 +1371,7 @@ async function streamOnce(sel, sys, hist, onText, own){
     throw e;
   } finally { clearTimeout(idle); if (ext) ext.signal.removeEventListener("abort", kill); if (own) own.removeEventListener("abort", kill); }
 }
-function chatOrder(sel){
+function chatOrder(sel, size){
   const kG = $("kG").value.trim(), kO = $("kO").value.trim(), kZ = ZOK && $("kZ").value.trim();
   const failed = get("fail", {}), now = Date.now(), bad = get("bad", []);
   const okm = v => !bad.includes(v) && !(failed[v] && now - failed[v] < 2 * 60000);
@@ -1331,13 +1379,14 @@ function chatOrder(sel){
   // alternance : un Gemini, puis une IA OpenRouter rapide, etc. (si Google est saturé, une autre source répond vite)
   const fastO = O.filter(v => /flash|lightning|gpt-oss|31b|a4b/i.test(v)), restO = O.filter(v => !fastO.includes(v)), mix = [];
   for (let i = 0; i < Math.max(G.length, fastO.length); i++) { if (G[i]) mix.push(G[i]); if (fastO[i]) mix.push(fastO[i]); }
-  const list = [...new Set([sel].concat(mix, restO, Z))].filter(v => v && okm(v));
+  const Q = (size || 0) < 18000 ? rankQ() : [];
+  const list = [...new Set(Q.slice(0, 1).concat([sel], mix.slice(0, 1), Q.slice(1), mix, restO, Z))].filter(v => v && !off(v) && okm(v));
   if (list.length > 1) return list;
-  return [...new Set(list.concat([sel], mix, restO, Z))].filter(v => v && !bad.includes(v));
+  return [...new Set(list.concat(Q, [sel], mix, restO, Z))].filter(v => v && !bad.includes(v));
 }
 function chatStream(sel, sys, hist, md, wait, am, hedgeMs, cut){
   cut = cut || [];
-  const order = chatOrder(sel).filter(v => !cut.includes(v));
+  const order = chatOrder(sel, sys.length + hist.reduce((n, h) => n + h.content.length, 0)).filter(v => !cut.includes(v));
   return new Promise((resolve, reject) => {
     let idx = 0, winner = null, running = 0, last = null, over = false, hedge = null;
     const ctrls = [];
@@ -1657,7 +1706,7 @@ async function runVeille(v){
   return ok;
 }
 async function runDue(){
-  if (vRunning || chatBusy || !navigator.onLine || !(get("kG", "") || get("kO", ""))) return;
+  if (vRunning || chatBusy || !navigator.onLine || !(get("kG", "") || get("kO", "") || get("kQ", ""))) return;
   const v = veilles.find(isDue); if (!v) return;
   vRunning = true; toast("Veille : " + v.title);
   try { await runVeille(v); } finally { vRunning = false; }
@@ -1701,7 +1750,7 @@ renderVeilles();
 setTimeout(runDue, 2500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(runDue, 1500); });
 
-if (!get("kG", "") && !get("kO", "")) show("set");
+if (!get("kG", "") && !get("kO", "") && !get("kQ", "")) show("set");
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
