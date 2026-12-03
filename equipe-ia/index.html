@@ -327,7 +327,7 @@ async function readPDF(buf){
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i), c = await page.getTextContent();
     const t = c.items.map(it => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+\n/g, "\n").trim();
-    if (t.replace(/\s/g, "").length < 40) {
+    if (t.replace(/\s/g, "").length < 5) {
       const v = page.getViewport({ scale: 1.6 }), cv = document.createElement("canvas");
       cv.width = v.width; cv.height = v.height;
       await page.render({ canvasContext: cv.getContext("2d"), viewport: v }).promise;
@@ -338,7 +338,9 @@ async function readPDF(buf){
   for (let k = 0; k < scanned.length; k += 4) {
     const grp = scanned.slice(k, k + 4);
     $("fileMsg").textContent = "Lecture des pages scannées " + grp[0].i + " à " + grp[grp.length - 1].i + "…";
-    const txt = await visionRead(grp.map(g => g.url), grp.length > 1 ? "Ces images sont les pages " + grp.map(g => g.i).join(", ") + " d'un document. Commence chaque page par « Page N »." : "");
+    let txt;
+    try { txt = await visionRead(grp.map(g => g.url), grp.length > 1 ? "Ces images sont les pages " + grp.map(g => g.i).join(", ") + " d'un document. Commence chaque page par « Page N »." : ""); }
+    catch (e) { txt = grp.map(g => "Page " + g.i + " : [page scannée non lue : " + e.message + "]").join("\n"); }
     out[grp[0].i - 1] = (grp.length > 1 ? "" : "Page " + grp[0].i + "\n") + txt;
   }
   return out.filter(x => x !== null).join("\n\n");
