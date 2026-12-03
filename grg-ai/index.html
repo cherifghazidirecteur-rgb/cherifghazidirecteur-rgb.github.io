@@ -753,7 +753,8 @@ async function callGLM(prompt){
 /* ---------- équipe ---------- */
 function rules(){
   const u = P().money, note = (get(pk("pnote"), "") || "").trim();
-  return "Réponds en français, style professionnel et factuel, phrases courtes, sans remplissage, sans émoji. Montants : " + u + " sous le million, MD (millions de dinars) au-delà ; écris toujours « " + u + " ». N'invente aucun chiffre, aucun fait, aucun nom : si une donnée manque, écris « donnée manquante ». Garde l'unité exacte de chaque chiffre : un ticket n'est pas un client, un CA n'est pas une marge.\nContexte de l'utilisateur : " + P().ctx + (note ? "\nRègles personnelles de l'utilisateur : " + note : "");
+  const today = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return "Date du jour : " + today + " ; toute échéance proposée est postérieure à cette date. Réponds en français, style professionnel et factuel, phrases courtes, sans remplissage, sans émoji. Aucun chiffre absent des données (nombre de magasins, de références, pourcentages, objectifs) : un objectif chiffré doit être calculé à partir des données fournies et présenté comme une cible proposée, sinon ne le chiffre pas. Montants : " + u + " sous le million, MD (millions de dinars) au-delà ; écris toujours « " + u + " ». N'invente aucun chiffre, aucun fait, aucun nom : si une donnée manque, écris « donnée manquante ». Garde l'unité exacte de chaque chiffre : un ticket n'est pas un client, un CA n'est pas une marge.\nContexte de l'utilisateur : " + P().ctx + (note ? "\nRègles personnelles de l'utilisateur : " + note : "");
 }
 function ctx(){
   const q = maskText($("q").value.trim()), d = maskText($("d").value.trim()), r = maskText($("r").value.trim());
@@ -1146,7 +1147,7 @@ function sysChat(){
     "Commence directement par la réponse, sans formule d'introduction et sans reformuler la question. Va à l'essentiel ; développe seulement si la demande l'exige. " +
     "Mise en forme Markdown sobre : paragraphes courts ; **gras** pour les chiffres et les points clés ; listes à puces pour des éléments parallèles ; listes numérotées pour des étapes ; tableau Markdown pour comparer ; titres ## seulement pour une réponse longue. Pas d'emojis. " +
     "Exactitude avant tout : quand il y a des chiffres, montre le calcul et vérifie-le avant d'écrire. Montants : " + P().money + " sous le million, MD (millions de dinars) au-delà ; écris toujours « " + P().money + " ». Garde l'unité exacte de chaque chiffre. " +
-    "Sois factuel : n'invente jamais un chiffre, un fait, un nom, une règle ou une source. Distingue ce que disent les données de ce que tu supposes, et ne retiens une cause que si les données la montrent. Pour un prix, un taux, une loi ou une actualité que tu ne peux pas vérifier, dis-le clairement. Si la demande est ambiguë, donne la réponse la plus probable puis pose une seule question. " +
+    "Sois factuel : n'invente jamais un chiffre, un fait, un nom, une règle ou une source ; tout chiffre doit venir des données fournies ou d'un calcul montré, et un objectif chiffré est présenté comme une cible proposée calculée à partir des données. Toute échéance proposée est postérieure à la date du jour. Distingue ce que disent les données de ce que tu supposes, et ne retiens une cause que si les données la montrent. Pour un prix, un taux, une loi ou une actualité que tu ne peux pas vérifier, dis-le clairement. Si la demande est ambiguë, donne la réponse la plus probable puis pose une seule question. " +
     "Pour un texte à envoyer (mail, message, courrier), écris-le prêt à l'emploi, dans un style humain et naturel. Termine sans phrase creuse et sans proposer ton aide.";
 }
 const decideChat = () => rules() + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : une seule réponse, la plus juste, assumée. Ne présente jamais plusieurs options, ne décris pas les désaccords, ne dis jamais « selon les travaux ». N'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRédige la réponse finale adressée directement à l'utilisateur, en Markdown sobre : commence par la réponse en une phrase avec le chiffre clé en **gras** ; ensuite seulement ce qui est utile (calculs, tableau Markdown pour comparer, actions avec responsable et délai si une décision est attendue, 1 à 3 points de vigilance avec leur parade). Titres ## seulement si la réponse est longue. Pas de préambule, pas de conclusion creuse.";
@@ -1161,7 +1162,7 @@ async function verifyAnswer(hist, am, d){
   const note = document.createElement("div"); note.className = "checking"; note.textContent = "Vérification des chiffres par une seconde IA…";
   d.appendChild(note); scrollEnd();
   const q = hist.map(h => (h.role === "assistant" ? "Réponse précédente : " : "Demande : ") + h.content.slice(0, h === hist[hist.length - 1] ? 40000 : 3000)).join("\n\n");
-  const p = rules() + "\nRôle : CONTRÔLEUR QUALITÉ. Vérifie la réponse ci-dessous. Recalcule chaque chiffre, contrôle chaque unité, chaque fait et la logique, par rapport à la demande et aux données fournies. Si tout est exact, réponds uniquement : OK. Sinon, réécris la réponse complète corrigée, dans le même format Markdown et le même ton, sans aucune mention de la vérification ni des corrections.\n\n" + q + "\n\nRÉPONSE À VÉRIFIER :\n" + am.text;
+  const p = rules() + "\nRôle : CONTRÔLEUR QUALITÉ. Vérifie la réponse ci-dessous. Recalcule chaque chiffre, contrôle chaque unité, chaque fait, chaque date et la logique, par rapport à la demande et aux données fournies. Tout chiffre qui ne vient ni des données ni d'un calcul montré est une erreur : retire-le ou remplace-le par une cible calculée à partir des données. Toute échéance antérieure ou égale à la date du jour est une erreur. Si tout est exact, réponds uniquement : OK. Sinon, réécris la réponse complète corrigée, dans le même format Markdown et le même ton, sans aucune mention de la vérification ni des corrections.\n\n" + q + "\n\nRÉPONSE À VÉRIFIER :\n" + am.text;
   try {
     const r = await call(pickVerifier(am.used), p, 60000), t = (r.text || "").trim();
     if (/^\W*ok\b/i.test(t) && t.length < 120) am.check = "ok";
@@ -1186,14 +1187,15 @@ function buildHistory(c, upto){
 }
 
 /* appel en flux continu (le texte s'affiche pendant l'écriture) */
-async function streamOnce(sel, sys, hist, onText){
+async function streamOnce(sel, sys, hist, onText, own){
   if (sel.startsWith("z:")) {
     const r = await callOnce(sel, sys + "\n\n" + hist.map(h => (h.role === "assistant" ? "Réponse précédente : " : "Utilisateur : ") + h.content).join("\n\n"));
     onText(r.text); return r;
   }
   const ctl = new AbortController(), kill = () => ctl.abort();
   const ext = chatAbort; if (ext) ext.signal.addEventListener("abort", kill);
-  let idle = null; const arm = () => { clearTimeout(idle); idle = setTimeout(kill, 45000); }; arm();
+  if (own) own.addEventListener("abort", kill);
+  let idle = null, first = true; const arm = () => { clearTimeout(idle); idle = setTimeout(kill, first ? 40000 : 45000); first = false; }; arm(); first = true;
   let used = sel, url, opt, pick;
   if (sel.startsWith("g:")) {
     url = GB + sel.slice(2) + ":streamGenerateContent?alt=sse";
@@ -1234,7 +1236,7 @@ async function streamOnce(sel, sys, hist, onText){
       const piece = pick(j); if (piece) { text += piece; onText(text); }
     };
     for (;;) {
-      const { done, value } = await rd.read(); if (done) break; arm();
+      const { done, value } = await rd.read(); if (done) break; first = false; arm();
       buf += dec.decode(value, { stream: true });
       let k; while ((k = buf.indexOf("\n")) >= 0) { eat(buf.slice(0, k)); buf = buf.slice(k + 1); }
     }
@@ -1245,28 +1247,48 @@ async function streamOnce(sel, sys, hist, onText){
     if (e.name === "AbortError") throw Object.assign(new Error(ext && ext.signal.aborted ? "arrêt demandé" : "délai dépassé (IA trop lente)"), { status: 0, stopped: !!(ext && ext.signal.aborted) });
     if (e instanceof TypeError) throw Object.assign(new Error("réseau : " + e.message), { status: 0 });
     throw e;
-  } finally { clearTimeout(idle); if (ext) ext.signal.removeEventListener("abort", kill); }
+  } finally { clearTimeout(idle); if (ext) ext.signal.removeEventListener("abort", kill); if (own) own.removeEventListener("abort", kill); }
 }
-async function chatStream(sel, sys, hist, md, wait, am){
-  const f = get("fail", {}), recent = f[sel] && Date.now() - f[sel] < 10 * 60000;
-  const alt = backups(sel, [sel]).slice(0, 4);
-  const order = recent ? alt.concat([sel]) : [sel].concat(alt);
-  let last = null;
-  for (const m of order) {
-    let got = "";
-    try {
-      md.classList.add("streaming");
-      const r = await streamOnce(m, sys, hist, t => { got = t; wait.hidden = true; paintLive(md, t); });
-      md.classList.remove("streaming");
-      return r;
-    } catch (e) {
-      md.classList.remove("streaming");
-      if (e.stopped) { if (got) { am.err = "Réponse arrêtée."; return { text: got, used: m }; } throw e; }
-      last = e; markBad(m, e); if (fatal(e)) throw e;
-      if (got) { am.err = "Réponse coupée (" + e.message + "). Touche « Régénérer »."; return { text: got, used: m }; }
-    }
-  }
-  throw last || new Error("aucune IA disponible");
+function chatOrder(sel){
+  const kG = $("kG").value.trim(), kO = $("kO").value.trim(), kZ = ZOK && $("kZ").value.trim();
+  const failed = get("fail", {}), now = Date.now(), bad = get("bad", []);
+  const okm = v => !bad.includes(v) && !(failed[v] && now - failed[v] < 10 * 60000);
+  const G = kG ? gRank().filter(v => !/lite/i.test(v)).concat(gRank().filter(v => /lite/i.test(v))) : [], O = kO ? rankOR().concat(["o:openrouter/free"]) : [], Z = kZ ? ["z:glm-4.7-flash", "z:glm-4.5-flash"] : [];
+  const list = [...new Set([sel].concat(G, O, Z))].filter(v => v && okm(v));
+  return list.length ? list : [sel];
+}
+function chatStream(sel, sys, hist, md, wait, am, hedgeMs){
+  const order = chatOrder(sel);
+  return new Promise((resolve, reject) => {
+    let idx = 0, winner = null, running = 0, last = null, over = false, hedge = null;
+    const ctrls = [];
+    const end = (ok, v) => { if (over) return; over = true; clearTimeout(hedge); md.classList.remove("streaming"); ctrls.forEach(c => { if (c !== winner) c.abort(); }); ok ? resolve(v) : reject(v); };
+    const launch = () => {
+      if (over || winner) return;
+      if (idx >= order.length) { if (!running) end(false, last || new Error("aucune IA disponible")); return; }
+      const m = order[idx++], ac = new AbortController(); ctrls.push(ac); running++;
+      clearTimeout(hedge); hedge = setTimeout(launch, hedgeMs || 7000);
+      let got = "";
+      streamOnce(m, sys, hist, t => {
+        if (over || (winner && winner !== ac)) return;
+        if (!winner) { winner = ac; clearTimeout(hedge); ctrls.forEach(c => { if (c !== ac) c.abort(); }); md.classList.add("streaming"); }
+        got = t; wait.hidden = true; paintLive(md, t);
+      }, ac.signal).then(r => { running--; if (!winner || winner === ac) end(true, r); })
+      .catch(e => {
+        running--;
+        if (winner === ac) {
+          if (!e.stopped) markBad(m, e);
+          if (got) { am.err = e.stopped ? "Réponse arrêtée." : "Réponse coupée (" + e.message + "). Touche « Régénérer »."; end(true, { text: got, used: m }); }
+          else end(false, e);
+          return;
+        }
+        if (winner || over) return;
+        if (e.stopped || fatal(e)) { end(false, e); return; }
+        last = e; markBad(m, e); clearTimeout(hedge); launch();
+      });
+    };
+    launch();
+  });
 }
 
 /* mode Équipe : les IA contrôlent, puis une réponse unique s'écrit en direct */
@@ -1298,8 +1320,8 @@ async function chatTeam(hist, d, wait, md, am){
   wait.hidden = false; wait.textContent = "Rédaction de la réponse…";
   const user = [{ role: "user", content: text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") }];
   let r;
-  try { r = await chatStream($("mS").value, decideChat(), user, md, wait, am); }
-  catch (e) { if (e.stopped || fatal(e)) throw e; await waitOnline(90000); r = await chatStream($("mS").value, decideChat(), user, md, wait, am); }
+  try { r = await chatStream($("mS").value, decideChat(), user, md, wait, am, 20000); }
+  catch (e) { if (e.stopped || fatal(e)) throw e; await waitOnline(90000); r = await chatStream($("mS").value, decideChat(), user, md, wait, am, 20000); }
   am.teamSecs = secs(t0);
   return r;
 }
