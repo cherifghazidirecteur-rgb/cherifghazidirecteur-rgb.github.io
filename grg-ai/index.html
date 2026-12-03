@@ -1258,7 +1258,10 @@ function chatOrder(sel){
   const failed = get("fail", {}), now = Date.now(), bad = get("bad", []);
   const okm = v => !bad.includes(v) && !(failed[v] && now - failed[v] < 10 * 60000);
   const gs = gRank().filter(isStd), G = kG ? gs.filter(v => !/lite/i.test(v)).concat(gs.filter(v => /lite/i.test(v))) : [], O = kO ? rankOR().concat(["o:openrouter/free"]) : [], Z = kZ ? ["z:glm-4.7-flash", "z:glm-4.5-flash"] : [];
-  const list = [...new Set([sel].concat(G, O, Z))].filter(v => v && okm(v));
+  // alternance : un Gemini, puis une IA OpenRouter rapide, etc. (si Google est saturé, une autre source répond vite)
+  const fastO = O.filter(v => /flash|lightning|gpt-oss|31b|a4b/i.test(v)), restO = O.filter(v => !fastO.includes(v)), mix = [];
+  for (let i = 0; i < Math.max(G.length, fastO.length); i++) { if (G[i]) mix.push(G[i]); if (fastO[i]) mix.push(fastO[i]); }
+  const list = [...new Set([sel].concat(mix, restO, Z))].filter(v => v && okm(v));
   return list.length ? list : [sel];
 }
 function chatStream(sel, sys, hist, md, wait, am, hedgeMs){
@@ -1271,7 +1274,7 @@ function chatStream(sel, sys, hist, md, wait, am, hedgeMs){
       if (over || winner) return;
       if (idx >= order.length) { if (!running) end(false, last || new Error("aucune IA disponible")); return; }
       const m = order[idx++], ac = new AbortController(); ctrls.push(ac); running++;
-      clearTimeout(hedge); hedge = setTimeout(launch, hedgeMs || 7000);
+      clearTimeout(hedge); hedge = setTimeout(launch, hedgeMs || 5000);
       let got = "";
       streamOnce(m, sys, hist, t => {
         if (over || (winner && winner !== ac)) return;
