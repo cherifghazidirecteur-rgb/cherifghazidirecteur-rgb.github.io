@@ -57,13 +57,131 @@ nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--ac
 a{color:var(--acc)}
 .secret{-webkit-text-security:disc;text-security:disc}
 @media(prefers-reduced-motion:no-preference){.st.run::after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--acc);animation:p 1s infinite}@keyframes p{50%{opacity:.2}}}
+:root{--serif:ui-serif,Georgia,"Noto Serif","Droid Serif",Cambria,"Times New Roman",serif;--bub:#ebe7de}
+@media(prefers-color-scheme:dark){:root{--bub:#272c33}}
+#v-chat{padding-bottom:130px}
+.chatbar{display:flex;gap:8px;align-items:center;margin:0 0 6px}
+.chatbar button{min-height:38px;padding:6px 12px;font-size:14px;font-weight:500;background:transparent;border:1px solid var(--line);border-radius:10px}
+.chatbar .ttl{flex:1;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#hello{text-align:center;padding:10vh 8px 0}
+#hello h2{font-family:var(--serif);font-weight:500;font-size:30px;margin:0 0 6px}
+#hello p{color:var(--soft);margin:0 0 20px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sugg button{min-height:40px;font-weight:500;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.msg{margin:20px 0}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .uw{max-width:86%}
+.msg.user .bub{background:var(--bub);border-radius:18px 18px 4px 18px;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.files{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:6px}
+.chip{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;display:inline-flex;gap:6px;align-items:center}
+.chip button{min-height:0;padding:0 2px;background:transparent;font-size:14px;line-height:1;color:var(--soft)}
+.md{font-family:var(--serif);font-size:16.5px;line-height:1.68;overflow-wrap:anywhere}
+.md p{margin:0 0 .85em}
+.md h1,.md h2,.md h3,.md h4{line-height:1.3;margin:1.15em 0 .5em;font-weight:700}
+.md h1{font-size:1.32em}.md h2{font-size:1.2em}.md h3,.md h4{font-size:1.06em}
+.md>:first-child{margin-top:0}
+.md ul,.md ol{margin:0 0 .85em;padding-left:1.45em}
+.md li{margin:.3em 0}
+.md li>p{margin:0 0 .3em}
+.md code{font-family:ui-monospace,Consolas,"Roboto Mono",monospace;font-size:.86em;background:var(--bub);padding:.12em .38em;border-radius:5px}
+.md pre{background:#1e2227;color:#e9e7e3;padding:34px 14px 12px;border-radius:12px;overflow:auto;position:relative;margin:0 0 .9em;font-size:14px;line-height:1.5}
+.md pre code{background:none;padding:0;color:inherit;font-size:inherit}
+.md pre .cpy{position:absolute;top:6px;right:6px;min-height:0;padding:3px 9px;font-size:12px;background:#3a4048;color:#e9e7e3;border-radius:6px;font-family:system-ui,sans-serif}
+.md blockquote{margin:0 0 .85em;padding:.1em 0 .1em 1em;border-left:3px solid var(--line);color:var(--soft)}
+.md .tw{overflow-x:auto;margin:0 0 .95em;border:1px solid var(--line);border-radius:10px}
+.md table{border-collapse:collapse;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14.5px;width:100%}
+.md th,.md td{border-bottom:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+.md th{background:var(--bub);font-weight:700;white-space:nowrap}
+.md tr:last-child td{border-bottom:0}
+.md hr{border:0;border-top:1px solid var(--line);margin:1.3em 0}
+.md a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.md>:last-child{margin-bottom:0}
+.md.streaming>:last-child::after,.md.streaming:empty::after{content:"";display:inline-block;width:.5em;height:.5em;margin-left:4px;border-radius:50%;background:var(--acc);vertical-align:middle;animation:p 1s infinite}
+.wait{font-size:15px;color:var(--soft);display:flex;align-items:center;gap:8px}
+.wait::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc);animation:p 1s infinite}
+.acts{display:flex;gap:2px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:34px;padding:4px 10px;font-size:13px;font-weight:500;background:transparent;color:var(--soft);border-radius:8px}
+.acts button:hover{background:var(--bub);color:var(--ink)}
+.msg .err{font-size:14px;color:var(--ko);margin-top:6px}
+details.think{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:14px;background:var(--card)}
+details.think summary{font-weight:500;min-height:0;color:var(--soft)}
+details.think .agent{font-size:13.5px;padding:7px 0}
+details.think .out{font-size:13.5px;max-height:240px;overflow:auto}
+#composer{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));padding:10px 12px 10px;background:linear-gradient(to top,var(--bg) 75%,transparent);z-index:4}
+#composer .box{max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 12px rgba(0,0,0,.08);padding:6px 8px 8px 12px}
+#composer .att{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px}
+#cin{border:0;background:transparent;min-height:46px;max-height:38vh;resize:none;padding:8px 2px;line-height:1.45}
+#cin:focus{outline:none}
+.cbar{display:flex;align-items:center;gap:6px}
+.ibtn{min-height:38px;width:38px;padding:0;border-radius:10px;background:transparent;font-size:20px;color:var(--soft);display:inline-flex;align-items:center;justify-content:center}
+.ibtn:hover{background:var(--bub)}
+.cmode{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px;margin-left:auto}
+.cmode button{min-height:32px;padding:3px 10px;font-size:13px;font-weight:500;background:transparent;border-radius:8px;color:var(--soft)}
+.cmode button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+#csend{width:38px;min-height:38px;padding:0;border-radius:10px;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+#csend:disabled{opacity:.35}
+#csend svg[hidden]{display:none}
+header h1{white-space:nowrap}
+#keyState{max-width:36vw;text-align:right;line-height:1.25}
+@media(max-width:430px){#keyState{font-size:11px}header{gap:8px;padding-left:12px;padding-right:12px}}
+#drawer{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10}
+#drawer .pan{position:absolute;top:0;bottom:0;left:0;width:min(86vw,360px);background:var(--card);padding:calc(env(safe-area-inset-top) + 14px) 14px 14px;overflow:auto;box-shadow:2px 0 18px rgba(0,0,0,.2)}
+#drawer .it{display:block;width:100%;text-align:left;background:transparent;border-radius:10px;padding:10px;min-height:0;font-weight:500}
+#drawer .it.on{background:var(--bub)}
+#drawer .it small{display:block;color:var(--soft);font-weight:400;font-size:12px}
+#btnProf{min-height:34px;padding:5px 12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.12);color:#f4f2ee;border-radius:999px}
+.who{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.who button{min-width:150px;font-size:17px;background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:56px}
+.badge{font-size:12.5px;color:var(--ok);align-self:center;margin-left:6px}
+.checking{font-size:13.5px;color:var(--soft);margin-top:8px;display:flex;gap:8px;align-items:center}
+.checking::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 1s infinite}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#1d2b3a;color:#fff;padding:9px 14px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt=""><h1>GRG-AI</h1><button id="btnInstall" type="button" hidden>Installer</button><span id="keyState"></span></header>
+<header><img src="icon-192.png" alt=""><h1>GRG-AI</h1><button id="btnProf" type="button" title="Changer de profil"></button><button id="btnInstall" type="button" hidden>Installer</button><span id="keyState"></span></header>
 <main>
 
-<section class="view on" id="v-team">
+<section class="view on" id="v-chat">
+  <div class="chatbar">
+    <button type="button" id="btnChats" aria-label="Discussions">☰ Discussions</button>
+    <span class="ttl" id="chatTitle"></span>
+    <button type="button" id="btnNewChat">＋ Nouvelle</button>
+  </div>
+  <div id="hello">
+    <h2 id="helloT">Bonjour</h2>
+    <p id="helloP">Que puis-je faire pour toi aujourd'hui ?</p>
+    <div class="who" id="who" hidden>
+      <button type="button" data-p="ghazi">Je suis Ghazi</button>
+      <button type="button" data-p="rahma">Je suis Rahma</button>
+    </div>
+    <div class="sugg" id="sugg"></div>
+    <p class="hint" id="rahmaWarn" hidden>Secret bancaire : n'envoie aucune donnée client (nom, compte, CIN). Le masquage reste toujours actif.</p>
+  </div>
+  <div id="thread"></div>
+  <div id="composer">
+    <div class="box">
+      <div class="att" id="catt"></div>
+      <textarea id="cin" rows="1" placeholder="Écris ta demande…" aria-label="Message"></textarea>
+      <div class="cbar">
+        <button type="button" class="ibtn" id="btnCfile" aria-label="Joindre des fichiers" title="Joindre des fichiers">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+        </button>
+        <input type="file" id="cfile" multiple accept=".csv,.txt,.md,.json,.xml,.html,.htm,.rtf,.xlsx,.xls,.xlsm,.ods,.pdf,.docx,.pptx,.odt,.odp,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/*" hidden>
+        <div class="cmode" id="cmode">
+          <button type="button" data-c="fast">Rapide</button>
+          <button type="button" data-c="team" id="cmTeam">Équipe</button>
+        </div>
+        <button type="button" id="csend" aria-label="Envoyer" title="Envoyer">
+          <svg id="icSend" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          <svg id="icStop" width="14" height="14" viewBox="0 0 24 24" hidden><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-team">
   <div class="card">
     <label for="q">Demande</label>
     <textarea id="q" placeholder="Ex. : analyse l'évolution des ventes par magasin et propose 3 actions."></textarea>
@@ -166,6 +284,14 @@ a{color:var(--acc)}
     <p class="hint">Une IA différente par rôle rend le contrôle plus fiable. Si une IA échoue, l'appli passe à une IA de secours.</p>
   </div>
   <div class="card">
+    <h2>Profil</h2>
+    <label for="profSel">Utilisateur de cet appareil</label>
+    <select id="profSel"><option value="ghazi">Ghazi</option><option value="rahma">Rahma</option></select>
+    <label for="pnote">Règles personnelles (restent sur cet appareil)</label>
+    <textarea id="pnote" placeholder="Ex. : signature, mots à éviter, format des tableaux, sujets fréquents…"></textarea>
+    <p class="hint">Chaque profil garde ses discussions, son historique, son nom d'auteur et ses règles. Le bouton en haut à droite change de profil.</p>
+  </div>
+  <div class="card">
     <h2>Fichiers produits</h2>
     <label for="author">Nom de l'auteur (Word, PowerPoint, Excel)</label>
     <input id="author" placeholder="Ex. : Ghazi Cherif" autocomplete="off">
@@ -176,7 +302,8 @@ a{color:var(--acc)}
 
 </main>
 <nav>
-  <button type="button" data-v="team" class="on">Équipe</button>
+  <button type="button" data-v="chat" class="on">Discussion</button>
+  <button type="button" data-v="team">Équipe</button>
   <button type="button" data-v="hist">Historique</button>
   <button type="button" data-v="set">Réglages</button>
 </nav>
@@ -201,13 +328,28 @@ let models = get("models", []);
 let mode = get("mode", "six");
 let lastRun = null;
 
+/* ---------- profils : Ghazi et Rahma ---------- */
+const PROFILES = {
+  ghazi: { name: "Ghazi", money: "Dt", strict: false,
+    ctx: "Ghazi, directeur commercial d'un réseau de magasins de grande distribution en Tunisie. Sujets : ventes et CA par magasin et par comptoir, N contre N-1, ruptures, OP (opérations promotionnelles), VSD (vendredi, samedi, dimanche), assortiment, stocks, objectifs, mails aux équipes et à la direction. Il veut du concret terrain, chiffré et tranché, sans bla-bla, avec des actions qui ont un responsable, une échéance et un indicateur. Une cause n'est retenue que si les données la montrent. Écris « OP » (jamais « catalogue ») et « VSD » (jamais « flash week-end »). Mails : « Bonjour à tous, », phrases courtes, sections numérotées, tableau N° / Action / Détail / Responsable / Échéance / Indicateur quand c'est utile, clôture « Cdt » puis « Gc ».",
+    sugg: [["Analyser des ventes", "Compare les ventes N et N-1 de ce magasin, explique l'écart avec les seules données fournies et donne 3 actions : "], ["Mail aux magasins", "Rédige un mail aux chefs de magasin pour "], ["Préparer une OP", "Prépare le plan d'une OP (articles, prix, durée, objectifs par magasin) pour "]] },
+  rahma: { name: "Rahma", money: "DT", strict: true,
+    ctx: "Rahma, responsable Middle et Back Office d'une plateforme crédit bancaire en Tunisie. Sujets : autorisations de découvert, crédits à la consommation, crédits Taksit, crédits Prosol, délais de traitement et KPI, notes aux agences, réponses d'audit, présentations à la direction. Style bancaire professionnel, factuel et prudent : vérifie chaque calcul (montant, taux, durée, mensualité, délai) et signale toute incohérence. Secret bancaire : ne demande jamais et ne reprends jamais de donnée client nominative.",
+    sugg: [["Contrôler un crédit", "Vérifie ce calcul de crédit (montant, taux, durée, mensualité) et signale toute erreur : "], ["Note aux agences", "Rédige une note aux agences pour "], ["Point de situation", "Prépare un point de situation pour la direction sur "]] }
+};
+let prof = get("prof", "");
+const P = () => PROFILES[prof] || PROFILES.ghazi;
+const pk = k => k + "_" + (PROFILES[prof] ? prof : "ghazi");
+if (get("hist_ghazi", null) === null && get("hist", null)) put("hist_ghazi", get(pk("hist"), []));
+if (get("author_ghazi", null) === null && get("author", "")) put("author_ghazi", get("author", ""));
+
 /* ---------- navigation ---------- */
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
 function show(v){
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
   if (v === "hist") renderHist();
-  window.scrollTo(0, 0);
+  if (v === "chat") setTimeout(() => window.scrollTo(0, document.documentElement.scrollHeight), 0); else window.scrollTo(0, 0);
 }
 
 /* ---------- réglages ---------- */
@@ -340,7 +482,9 @@ const LIBS = {
   mammoth: ["mammoth@1.8.0/mammoth.browser.min.js", () => window.mammoth],
   jszip: ["jszip@3.10.1/dist/jszip.min.js", () => window.JSZip],
   pptx: ["pptxgenjs@3.12.0/dist/pptxgen.bundle.js", () => window.PptxGenJS],
-  docx: ["docx@8.5.0/build/index.umd.js", () => window.docx]
+  docx: ["docx@8.5.0/build/index.umd.js", () => window.docx],
+  marked: ["marked@12.0.2/marked.min.js", () => window.marked],
+  purify: ["dompurify@3.1.6/dist/purify.min.js", () => window.DOMPurify]
 };
 function lib(name){
   return new Promise((ok, ko) => {
@@ -606,7 +750,10 @@ async function callGLM(prompt){
 }
 
 /* ---------- équipe ---------- */
-const RULES = "Réponds en français, style professionnel, phrases courtes, sans remplissage. Montants : DT sous le million, MD (millions de dinars) au-delà. N'invente aucun chiffre : si une donnée manque, écris « donnée manquante ». Garde l'unité exacte de chaque chiffre : un ticket n'est pas un client, un CA n'est pas une marge.";
+function rules(){
+  const u = P().money, note = (get(pk("pnote"), "") || "").trim();
+  return "Réponds en français, style professionnel et factuel, phrases courtes, sans remplissage, sans émoji. Montants : " + u + " sous le million, MD (millions de dinars) au-delà ; écris toujours « " + u + " ». N'invente aucun chiffre, aucun fait, aucun nom : si une donnée manque, écris « donnée manquante ». Garde l'unité exacte de chaque chiffre : un ticket n'est pas un client, un CA n'est pas une marge.\nContexte de l'utilisateur : " + P().ctx + (note ? "\nRègles personnelles de l'utilisateur : " + note : "");
+}
 function ctx(){
   const q = maskText($("q").value.trim()), d = maskText($("d").value.trim()), r = maskText($("r").value.trim());
   return { q, r, text: "Demande : " + q + (d ? "\n\nDonnées :\n" + d : "") + (r ? "\n\nRésultat proposé à contrôler : " + r : "") };
@@ -618,7 +765,7 @@ $("btnRetry").addEventListener("click", async () => {
   try {
     const res = await callChef(chefRetry.sel, chefRetry.p); chefRetry = null; b.hidden = true;
     showFinal(res.text);
-    if (lastRun) { lastRun.final = res.text; const h = get("hist", []); if (h[0] && h[0].date === lastRun.date && h[0].q === lastRun.q) { h[0].final = res.text; put("hist", h); } }
+    if (lastRun) { lastRun.final = res.text; const h = get(pk("hist"), []); if (h[0] && h[0].date === lastRun.date && h[0].q === lastRun.q) { h[0].final = res.text; put(pk("hist"), h); } }
   } catch (e) { $("final").textContent = "Toujours pas de connexion. Vérifie le Wi-Fi ou les données mobiles, puis touche à nouveau « Relancer la synthèse »."; }
   b.disabled = false; b.textContent = "Relancer la synthèse"; keepAwake(false);
 });
@@ -642,7 +789,7 @@ function showFinal(t){
 }
 function extPrompt(){
   const c = ctx();
-  return RULES + " Montre les calculs, détaille les chiffres et termine par une conclusion tranchée avec 3 actions prioritaires.\n\n" + c.text;
+  return rules() + " Montre les calculs, détaille les chiffres et termine par une conclusion tranchée avec 3 actions prioritaires.\n\n" + c.text;
 }
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -664,6 +811,18 @@ function row(name){
 }
 function setSt(el, cls, txt){ el.className = "st " + cls; el.textContent = txt; }
 
+function teamJobs(text, r, m){
+  const J = {
+    A: { name: "Analyste", sel: $("mA").value, p: rules() + "\nRôle : ANALYSTE. Traite la demande avec méthode. Montre chaque calcul étape par étape, puis la conclusion.\n\n" + text },
+    C: { name: "Contrôleur", sel: $("mC").value, p: rules() + "\nRôle : CONTRÔLEUR INDÉPENDANT. Refais tout le calcul seul. Ne suppose jamais qu'un chiffre est juste. Liste chaque chiffre recalculé." + (r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + text },
+    C2: { name: "Second contrôleur", sel: $("mC2").value, p: rules() + "\nRôle : SECOND CONTRÔLEUR. Vérifie par une autre méthode : ordre de grandeur, recoupement des totaux, vraisemblance des chiffres. Signale tout chiffre douteux ou toute donnée incohérente.\n\n" + text },
+    R: { name: "Red Team", sel: $("mR").value, p: rules() + "\nRôle : RED TEAM. Cherche les failles : données manquantes, hypothèses fragiles, erreurs de méthode, risques. Pour chaque faille, donne la parade. 6 points maximum.\n\n" + text },
+    P: { name: "Stratège", sel: $("mP").value, p: rules() + "\nRôle : STRATÈGE. Propose 3 à 5 actions concrètes et réalistes, avec pour chacune : objectif chiffré si possible, responsable type, délai. Ne refais pas les calculs.\n\n" + text }
+  };
+  const jobs = (m === "fast" ? ["A","C"] : m === "full" ? ["A","C","R"] : ["A","C","C2","R","P"]).map(k => J[k]);
+  if (m === "six" && ZOK && $("kZ").value.trim()) jobs.push({ name: "Contrôleur GLM", sel: "z:glm-4.7-flash", only: true, p: rules() + "\nRôle : TROISIÈME CONTRÔLEUR. Refais seul chaque calcul, sans te fier aux chiffres fournis. Liste chaque chiffre recalculé, puis signale toute erreur d'unité ou de méthode." + (r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + text });
+  return jobs;
+}
 async function run(){
   const c = ctx(), ext = maskText($("ext").value.trim());
   if (!c.q) { $("q").focus(); return; }
@@ -680,15 +839,7 @@ async function run(){
   const btn = $("btnGo"); btn.disabled = true; btn.textContent = "L'équipe travaille…"; keepAwake(true);
   $("progress").hidden = false; $("result").hidden = true; $("agents").innerHTML = ""; $("details").innerHTML = ""; $("copyMsg").textContent = "";
   const t0 = Date.now();
-  const J = {
-    A: { name: "Analyste", sel: $("mA").value, p: RULES + "\nRôle : ANALYSTE. Traite la demande avec méthode. Montre chaque calcul étape par étape, puis la conclusion.\n\n" + c.text },
-    C: { name: "Contrôleur", sel: $("mC").value, p: RULES + "\nRôle : CONTRÔLEUR INDÉPENDANT. Refais tout le calcul seul. Ne suppose jamais qu'un chiffre est juste. Liste chaque chiffre recalculé." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text },
-    C2: { name: "Second contrôleur", sel: $("mC2").value, p: RULES + "\nRôle : SECOND CONTRÔLEUR. Vérifie par une autre méthode : ordre de grandeur, recoupement des totaux, vraisemblance des chiffres. Signale tout chiffre douteux ou toute donnée incohérente.\n\n" + c.text },
-    R: { name: "Red Team", sel: $("mR").value, p: RULES + "\nRôle : RED TEAM. Cherche les failles : données manquantes, hypothèses fragiles, erreurs de méthode, risques. Pour chaque faille, donne la parade. 6 points maximum.\n\n" + c.text },
-    P: { name: "Stratège", sel: $("mP").value, p: RULES + "\nRôle : STRATÈGE. Propose 3 à 5 actions concrètes et réalistes, avec pour chacune : objectif chiffré si possible, responsable type, délai. Ne refais pas les calculs.\n\n" + c.text }
-  };
-  const jobs = (mode === "fast" ? ["A","C"] : mode === "full" ? ["A","C","R"] : ["A","C","C2","R","P"]).map(k => J[k]);
-  if (mode === "six" && ZOK && $("kZ").value.trim()) jobs.push({ name: "Contrôleur GLM", sel: "z:glm-4.7-flash", only: true, p: RULES + "\nRôle : TROISIÈME CONTRÔLEUR. Refais seul chaque calcul, sans te fier aux chiffres fournis. Liste chaque chiffre recalculé, puis signale toute erreur d'unité ou de méthode." + (c.r ? " Termine par IDENTIQUE ou ÉCART (montant et cause)." : "") + "\n\n" + c.text });
+  const jobs = teamJobs(c.text, c.r, mode);
   const chefSt = (() => { jobs.forEach(j => j.st = row(j.name + " · " + label(j.sel))); return row("Chef d'équipe · " + label($("mS").value)); })();
   const done = await Promise.all(jobs.map(j => {
     setSt(j.st, "run", "en cours");
@@ -704,7 +855,7 @@ async function run(){
   } else {
     setSt(chefSt, "run", "en cours");
     const s = Date.now();
-    const pS = RULES + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : retiens une seule réponse, la plus juste, et assume-la. Ne présente jamais plusieurs options, ne dis jamais « selon les travaux », ne décris pas les désaccords : si deux chiffres diffèrent, garde le bon après recalcul, sans commentaire. Si une donnée manque, retiens l'hypothèse la plus prudente et dis-le en une ligne. Ta réponse est remise telle quelle à la direction : n'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRends exactement, sans rien avant ni après :\nÀ retenir : UNE phrase de 30 mots maximum avec le chiffre clé et la décision. " + (c.r ? "Commence par « Ton chiffre " + c.r + " est juste. » ou « Ton chiffre " + c.r + " est faux : le bon chiffre est … ». " : "") + "Le lecteur ne doit rien avoir à chercher ni à choisir.\n1. Réponse : l'explication en 1 à 3 phrases nettes, chiffres à l'appui.\n2. Chiffres clés : 3 à 6 lignes « libellé : valeur ».\n3. Décision : 3 à 5 actions concrètes, dans l'ordre de priorité, chacune avec responsable et délai.\n4. Vigilance : 1 à 3 points maximum, chacun avec sa parade.\n5. Fiabilité des chiffres : élevée, moyenne ou faible. Juge seulement la justesse des calculs ; les données absentes vont dans Vigilance.\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") + (ext ? "\n\n### Avis externes (à vérifier comme les autres)\n" + ext : "");
+    const pS = rules() + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : retiens une seule réponse, la plus juste, et assume-la. Ne présente jamais plusieurs options, ne dis jamais « selon les travaux », ne décris pas les désaccords : si deux chiffres diffèrent, garde le bon après recalcul, sans commentaire. Si une donnée manque, retiens l'hypothèse la plus prudente et dis-le en une ligne. Ta réponse est remise telle quelle à la direction : n'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRends exactement, sans rien avant ni après :\nÀ retenir : UNE phrase de 30 mots maximum avec le chiffre clé et la décision. " + (c.r ? "Commence par « Ton chiffre " + c.r + " est juste. » ou « Ton chiffre " + c.r + " est faux : le bon chiffre est … ». " : "") + "Le lecteur ne doit rien avoir à chercher ni à choisir.\n1. Réponse : l'explication en 1 à 3 phrases nettes, chiffres à l'appui.\n2. Chiffres clés : 3 à 6 lignes « libellé : valeur ».\n3. Décision : 3 à 5 actions concrètes, dans l'ordre de priorité, chacune avec responsable et délai.\n4. Vigilance : 1 à 3 points maximum, chacun avec sa parade.\n5. Fiabilité des chiffres : élevée, moyenne ou faible. Juge seulement la justesse des calculs ; les données absentes vont dans Vigilance.\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") + (ext ? "\n\n### Avis externes (à vérifier comme les autres)\n" + ext : "");
     chefRetry = { sel: $("mS").value, p: pS };
     try { const res = await callChef($("mS").value, pS); final = res.text; chefRetry = null; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); done.push({ name: "Chef d'équipe", ...res }); }
     catch (e) { setSt(chefSt, "ko", "échec"); final = "Connexion internet coupée pendant la synthèse finale. Touche « Relancer la synthèse » : les contrôles déjà faits sont gardés."; }
@@ -724,7 +875,7 @@ async function run(){
   $("progress").hidden = true;
   $("result").hidden = false;
   lastRun = { date: new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }), q: $("q").value.trim(), final, agents: done.map(x => ({ name: x.name, used: label(x.used), text: x.text || x.err || "" })) };
-  const h = get("hist", []); h.unshift(lastRun); put("hist", h.slice(0, 20));
+  const h = get(pk("hist"), []); h.unshift(lastRun); put(pk("hist"), h.slice(0, 20));
   btn.disabled = false; btn.textContent = "Lancer l'équipe";
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -749,13 +900,20 @@ $("btnNapkin").addEventListener("click", async () => {
 });
 
 /* ---------- exports Word / PowerPoint / Excel ---------- */
-$("author").value = get("author", "");
-$("author").addEventListener("input", () => put("author", $("author").value.trim()));
+$("author").value = get(pk("author"), "");
+$("author").addEventListener("input", () => put(pk("author"), $("author").value.trim()));
 const clean = t => t.replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s*/gm, "").trim();
 function parseFinal(text){
   const sections = []; let cur = null;
-  clean(text).split(/\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
-    const m = l.match(/^(\d+)[.)]\s+(.*)$/);
+  const hasH = /^#{1,6}\s/m.test(text || "");
+  (text || "").split(/\n/).map(l => l.trim()).filter(Boolean).forEach(raw => {
+    if (/^[|\s:-]+$/.test(raw) && raw.includes("-")) return;
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(raw)) return;
+    const hd = raw.match(/^#{1,6}\s+(.*)$/);
+    if (hd) { cur = { h: clean(hd[1]).replace(/\s*:$/, ""), lines: [] }; sections.push(cur); return; }
+    let l = /^\|.*\|$/.test(raw) ? raw.slice(1, -1).split("|").map(x => clean(x.trim())).join(" · ") : clean(raw);
+    if (!l) return;
+    const m = hasH ? null : l.match(/^(\d+)[.)]\s+(.*)$/);
     if (m) {
       const [h, ...rest] = m[2].split(/\s*:\s*/);
       cur = { h: h.trim(), lines: [] }; sections.push(cur);
@@ -774,10 +932,11 @@ function save(blob, name){
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
 }
-async function exportFile(kind){
-  if (!lastRun || !lastRun.final) { $("exMsg").textContent = "Lance d'abord l'équipe ou ouvre un dossier de l'historique."; return; }
-  const author = $("author").value.trim(), title = titleOf(lastRun), secs = parseFinal(lastRun.final), date = lastRun.date || new Date().toLocaleString("fr-FR");
-  $("exMsg").textContent = "Préparation du fichier…";
+async function exportFile(kind, run, say){
+  run = run || lastRun; say = say || (t => { $("exMsg").textContent = t; });
+  if (!run || !run.final) { say("Lance d'abord l'équipe ou ouvre un dossier de l'historique."); return; }
+  const author = $("author").value.trim(), title = titleOf(run), secs = parseFinal(run.final), date = run.date || new Date().toLocaleString("fr-FR");
+  say("Préparation du fichier…");
   try {
     if (kind === "word") {
       const D = await lib("docx");
@@ -819,8 +978,8 @@ async function exportFile(kind){
       if (sty) zip.file("xl/styles.xml", (await sty.async("string")).replace(/<sz val="12"\/>/g, '<sz val="11"/>'));
       save(await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Synthese_" + stamp() + ".xlsx");
     }
-    $("exMsg").textContent = "Fichier téléchargé : regarde dans tes Téléchargements.";
-  } catch (e) { $("exMsg").textContent = "Export impossible : " + e.message; }
+    say("Fichier téléchargé : regarde dans tes Téléchargements.");
+  } catch (e) { say("Export impossible : " + e.message); }
 }
 $("exWord").addEventListener("click", () => exportFile("word"));
 $("exPpt").addEventListener("click", () => exportFile("ppt"));
@@ -828,7 +987,7 @@ $("exXls").addEventListener("click", () => exportFile("xls"));
 
 /* ---------- historique ---------- */
 function renderHist(){
-  const h = get("hist", []), box = $("histList");
+  const h = get(pk("hist"), []), box = $("histList");
   if (!h.length) { box.textContent = "Aucun dossier pour le moment."; return; }
   box.innerHTML = "";
   h.forEach(x => {
@@ -845,7 +1004,447 @@ function renderHist(){
     box.appendChild(d);
   });
 }
-$("btnHistClear").addEventListener("click", () => { put("hist", []); renderHist(); });
+$("btnHistClear").addEventListener("click", () => { put(pk("hist"), []); renderHist(); });
+
+/* ---------- discussion (rendu type conversation) ---------- */
+let chats = get(pk("chats"), []), chatId = get(pk("chatCur"), null), cmode = get("cmode", "fast"), chatBusy = false, chatAbort = null, pendFiles = [];
+const curChat = () => chats.find(x => x.id === chatId) || null;
+const nowStr = () => new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const secs = t0 => Math.round((Date.now() - t0) / 1000);
+function saveChats(){
+  chats = chats.slice(0, 40);
+  try { localStorage.setItem("eq_" + pk("chats"), JSON.stringify(chats)); }
+  catch (e) {
+    chats.forEach((x, i) => { if (x.id !== chatId || i > 0) x.msgs.forEach(m => { if (m.att) m.att = m.att.slice(0, 4000); if (m.team) m.team.forEach(t => t.text = (t.text || "").slice(0, 800)); }); });
+    try { localStorage.setItem("eq_" + pk("chats"), JSON.stringify(chats)); } catch (_) {}
+  }
+  put(pk("chatCur"), chatId);
+}
+let toastT = null;
+function toast(t){
+  let el = $("toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+/* rendu Markdown */
+let mdL = null;
+const mdReady = lib("marked").then(m => lib("purify").then(p => {
+  m.setOptions({ gfm: true, breaks: false });
+  p.addHook("afterSanitizeAttributes", n => { if (n.tagName === "A") { n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener"); } });
+  mdL = { m, p }; renderThread();
+})).catch(() => {});
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function mdFallback(t){
+  return esc(t).split(/\n{2,}/).map(b => {
+    if (/^#{1,6}\s/.test(b)) return "<h3>" + b.replace(/^#{1,6}\s*/, "") + "</h3>";
+    const ls = b.split("\n");
+    if (ls.every(l => /^\s*[-*•]\s/.test(l))) return "<ul>" + ls.map(l => "<li>" + l.replace(/^\s*[-*•]\s/, "") + "</li>").join("") + "</ul>";
+    if (ls.every(l => /^\s*\d+[.)]\s/.test(l))) return "<ol>" + ls.map(l => "<li>" + l.replace(/^\s*\d+[.)]\s/, "") + "</li>").join("") + "</ol>";
+    return "<p>" + b.replace(/\n/g, "<br>") + "</p>";
+  }).join("").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+function paintMd(el, t){
+  el.innerHTML = mdL ? mdL.p.sanitize(mdL.m.parse(t || "")) : mdFallback(t || "");
+  el.querySelectorAll("table").forEach(tb => { const w = document.createElement("div"); w.className = "tw"; tb.replaceWith(w); w.appendChild(tb); });
+  el.querySelectorAll("pre").forEach(pre => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cpy"; b.textContent = "Copier";
+    b.addEventListener("click", async () => { const c = pre.querySelector("code"); b.textContent = (await copyText(c ? c.textContent : pre.textContent)) ? "Copié" : "Échec"; setTimeout(() => { b.textContent = "Copier"; }, 1500); });
+    pre.appendChild(b);
+  });
+}
+let paintQ = null;
+function paintLive(el, t){
+  if (paintQ) { paintQ.t = t; return; }
+  paintQ = { t };
+  requestAnimationFrame(() => { const x = paintQ; paintQ = null; paintMd(el, x.t); scrollEnd(); });
+}
+function scrollEnd(force){
+  const gap = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+  if (force || gap < 260) window.scrollTo(0, document.documentElement.scrollHeight);
+}
+
+/* fil de discussion */
+function renderThread(){
+  const c = curChat(), th = $("thread"); if (!th) return;
+  th.innerHTML = "";
+  const has = !!(c && c.msgs.length);
+  $("hello").hidden = has;
+  $("chatTitle").textContent = has ? c.title : "";
+  $("helloT").textContent = prof ? "Bonjour " + P().name : "Bonjour";
+  if (has) c.msgs.forEach((m, i) => th.appendChild(msgEl(m, i, c)));
+}
+function msgEl(m, i, c){
+  const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "user" : "ai");
+  if (m.role === "user") {
+    const w = document.createElement("div"); w.className = "uw";
+    if (m.files && m.files.length) {
+      const f = document.createElement("div"); f.className = "files";
+      m.files.forEach(n => { const s = document.createElement("span"); s.className = "chip"; s.textContent = "📎 " + n; f.appendChild(s); });
+      w.appendChild(f);
+    }
+    const b = document.createElement("div"); b.className = "bub"; b.textContent = m.text; w.appendChild(b); d.appendChild(w);
+    return d;
+  }
+  if (m.team) d.appendChild(teamBox(m.team, m.teamSecs));
+  const md = document.createElement("div"); md.className = "md"; paintMd(md, m.text); d.appendChild(md);
+  if (m.err) { const e = document.createElement("div"); e.className = "err"; e.textContent = m.err; d.appendChild(e); }
+  d.appendChild(actsEl(m, i, c));
+  return d;
+}
+function teamBox(team, s){
+  const box = document.createElement("details"); box.className = "think";
+  const sm = document.createElement("summary"); const n = team.filter(t => t.ok).length;
+  sm.textContent = "Contrôlé par " + n + "/" + team.length + " IA" + (s ? " · " + s + " s" : "");
+  box.appendChild(sm);
+  team.forEach(t => {
+    const dt = document.createElement("details"); dt.style.border = "0"; dt.style.padding = "4px 0";
+    const s2 = document.createElement("summary"); s2.style.fontWeight = "400"; s2.textContent = t.name + " · " + t.used + (t.ok ? "" : " — échec");
+    const o = document.createElement("div"); o.className = "out"; o.textContent = t.text || "";
+    dt.append(s2, o); box.appendChild(dt);
+  });
+  return box;
+}
+function actsEl(m, i, c){
+  const a = document.createElement("div"); a.className = "acts";
+  const q = ((c.msgs.slice(0, i).reverse().find(x => x.role === "user") || {}).text) || c.title;
+  const run = () => ({ q, final: m.text, date: m.date || nowStr() });
+  const items = [
+    ["Copier", async () => toast((await copyText(m.text)) ? "Réponse copiée." : "Copie impossible.")],
+    ["Word", () => exportFile("word", run(), toast)],
+    ["PowerPoint", () => exportFile("ppt", run(), toast)],
+    ["Excel", () => exportFile("xls", run(), toast)],
+    ["Partager", async () => { if (navigator.share) { try { await navigator.share({ title: "GRG-AI", text: m.text }); } catch (_) {} } else toast((await copyText(m.text)) ? "Partage indisponible : texte copié." : "Partage indisponible."); }]
+  ];
+  if (i === c.msgs.length - 1) items.push(["Régénérer", () => regen()]);
+  if (m.check === "ok" || m.check === "fixed") { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = m.check === "ok" ? "✓ Chiffres vérifiés" : "✓ Corrigé après vérification"; setTimeout(() => a.appendChild(bd), 0); }
+  items.forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", f); a.appendChild(b); });
+  if (!m.text) [...a.children].forEach(b => { if (b.textContent !== "Régénérer") b.hidden = true; });
+  return a;
+}
+
+/* préparation des IA (même contrôle que « Lancer l'équipe ») */
+async function ensureReady(){
+  const kG = $("kG").value.trim(), kO = $("kO").value.trim(), kZ = $("kZ").value.trim();
+  if (!kG && !kO) { show("set"); $("loadMsg").textContent = "Colle au moins une clé (Gemini ou OpenRouter)."; return false; }
+  const bad = v => !v || (v.startsWith("o:") && !kO) || (v.startsWith("g:") && !kG) || (v.startsWith("z:") && !kZ);
+  if (kG !== get("kG", "") || kO !== get("kO", "") || kZ !== get("kZ", "") || !models.length || ROLES.some(id => !get(id, "") || get(id, "") !== $(id).value || bad($(id).value) || get("bad", []).includes($(id).value))) {
+    toast("Préparation des IA…");
+    const ok = await loadModels();
+    if (!ok || ROLES.some(id => bad($(id).value))) { show("set"); return false; }
+  }
+  return true;
+}
+function chatModel(){
+  const g = $("kG").value.trim() ? gRank().filter(v => !/lite/i.test(v)) : [];
+  return g[0] || $("mS").value || rankOR()[0] || "o:openrouter/free";
+}
+function sysChat(){
+  return "Tu es GRG-AI, un assistant de travail professionnel. Date du jour : " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ". " +
+    "Utilisateur : " + P().ctx + " " + ((get(pk("pnote"), "") || "").trim() ? "Règles personnelles : " + get(pk("pnote"), "").trim() + " " : "") +
+    "Réponds dans la langue de l'utilisateur : français par défaut, arabe tunisien (derja) s'il écrit en derja. " +
+    "Commence directement par la réponse, sans formule d'introduction et sans reformuler la question. Va à l'essentiel ; développe seulement si la demande l'exige. " +
+    "Mise en forme Markdown sobre : paragraphes courts ; **gras** pour les chiffres et les points clés ; listes à puces pour des éléments parallèles ; listes numérotées pour des étapes ; tableau Markdown pour comparer ; titres ## seulement pour une réponse longue. Pas d'emojis. " +
+    "Exactitude avant tout : quand il y a des chiffres, montre le calcul et vérifie-le avant d'écrire. Montants : " + P().money + " sous le million, MD (millions de dinars) au-delà ; écris toujours « " + P().money + " ». Garde l'unité exacte de chaque chiffre. " +
+    "Sois factuel : n'invente jamais un chiffre, un fait, un nom, une règle ou une source. Distingue ce que disent les données de ce que tu supposes, et ne retiens une cause que si les données la montrent. Pour un prix, un taux, une loi ou une actualité que tu ne peux pas vérifier, dis-le clairement. Si la demande est ambiguë, donne la réponse la plus probable puis pose une seule question. " +
+    "Pour un texte à envoyer (mail, message, courrier), écris-le prêt à l'emploi, dans un style humain et naturel. Termine sans phrase creuse et sans proposer ton aide.";
+}
+const decideChat = () => rules() + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : une seule réponse, la plus juste, assumée. Ne présente jamais plusieurs options, ne décris pas les désaccords, ne dis jamais « selon les travaux ». N'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRédige la réponse finale adressée directement à l'utilisateur, en Markdown sobre : commence par la réponse en une phrase avec le chiffre clé en **gras** ; ensuite seulement ce qui est utile (calculs, tableau Markdown pour comparer, actions avec responsable et délai si une décision est attendue, 1 à 3 points de vigilance avec leur parade). Titres ## seulement si la réponse est longue. Pas de préambule, pas de conclusion creuse.";
+
+const needCheck = t => /\d[\d\s.,]*\s?(%|dt\b|md\b|dinars?|€|\$|mois|ans\b|jours)|\d\s*[×x*\/+=−–-]\s*\d/i.test(t || "");
+function pickVerifier(used){
+  const g = $("kG").value.trim() ? gRank().filter(v => !/lite/i.test(v)) : [], o = $("kO").value.trim() ? rankOR() : [];
+  const cands = (used || "").startsWith("g:") ? o.concat(g.filter(v => v !== used)) : g.concat(o.filter(v => !used || !used.endsWith(v.slice(2))));
+  return cands[0] || $("mC").value;
+}
+async function verifyAnswer(hist, am, d){
+  const note = document.createElement("div"); note.className = "checking"; note.textContent = "Vérification des chiffres par une seconde IA…";
+  d.appendChild(note); scrollEnd();
+  const q = hist.map(h => (h.role === "assistant" ? "Réponse précédente : " : "Demande : ") + h.content.slice(0, h === hist[hist.length - 1] ? 40000 : 3000)).join("\n\n");
+  const p = rules() + "\nRôle : CONTRÔLEUR QUALITÉ. Vérifie la réponse ci-dessous. Recalcule chaque chiffre, contrôle chaque unité, chaque fait et la logique, par rapport à la demande et aux données fournies. Si tout est exact, réponds uniquement : OK. Sinon, réécris la réponse complète corrigée, dans le même format Markdown et le même ton, sans aucune mention de la vérification ni des corrections.\n\n" + q + "\n\nRÉPONSE À VÉRIFIER :\n" + am.text;
+  try {
+    const r = await call(pickVerifier(am.used), p, 60000), t = (r.text || "").trim();
+    if (/^\W*ok\b/i.test(t) && t.length < 120) am.check = "ok";
+    else if (t.length >= Math.min(200, am.text.length * 0.5)) { am.text = t; am.check = "fixed"; }
+    am.checkBy = r.used;
+  } catch (_) { am.check = ""; }
+  note.remove();
+}
+function buildHistory(c, upto){
+  const ms = c.msgs.slice(0, upto).filter(m => m.role === "user" || m.text);
+  const lastU = ms.map(m => m.role).lastIndexOf("user");
+  let out = ms.slice(-16).map((m, k, arr) => {
+    if (m.role !== "user") return { role: "assistant", content: m.text };
+    const isLast = (ms.length - arr.length + k) === lastU;
+    const att = m.att ? "\n\nPièces jointes :\n" + (isLast ? m.att : m.att.slice(0, 6000)) : "";
+    return { role: "user", content: maskText(m.text + att) };
+  });
+  while (out.length && out[0].role !== "user") out.shift();
+  const merged = [];
+  out.forEach(h => { const p = merged[merged.length - 1]; if (p && p.role === h.role) p.content += "\n\n" + h.content; else merged.push({ ...h }); });
+  return merged;
+}
+
+/* appel en flux continu (le texte s'affiche pendant l'écriture) */
+async function streamOnce(sel, sys, hist, onText){
+  if (sel.startsWith("z:")) {
+    const r = await callOnce(sel, sys + "\n\n" + hist.map(h => (h.role === "assistant" ? "Réponse précédente : " : "Utilisateur : ") + h.content).join("\n\n"));
+    onText(r.text); return r;
+  }
+  const ctl = new AbortController(), kill = () => ctl.abort();
+  const ext = chatAbort; if (ext) ext.signal.addEventListener("abort", kill);
+  let idle = null; const arm = () => { clearTimeout(idle); idle = setTimeout(kill, 45000); }; arm();
+  let used = sel, url, opt, pick;
+  if (sel.startsWith("g:")) {
+    url = GB + sel.slice(2) + ":streamGenerateContent?alt=sse";
+    opt = { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": $("kG").value.trim() },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: hist.map(h => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: h.content }] })), generationConfig: { temperature: 0.4 } }) };
+    pick = j => {
+      if (j.error) throw Object.assign(new Error(j.error.message || "erreur Gemini"), { status: j.error.code || 500 });
+      const p = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      return p.filter(x => !x.thought).map(x => x.text || "").join("");
+    };
+  } else {
+    const id = sel.slice(2), list = [id];
+    rankOR().map(v => v.slice(2)).filter(v => v !== id).slice(0, 2).forEach(v => list.push(v));
+    if (list.length < 3 && id !== "openrouter/free") list.push("openrouter/free");
+    url = OB + "chat/completions";
+    opt = { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "GRG-AI" },
+      body: JSON.stringify({ model: id, models: list, stream: true, temperature: 0.4, messages: [{ role: "system", content: sys }].concat(hist) }) };
+    pick = j => {
+      if (j.error) throw Object.assign(new Error(j.error.message || "erreur OpenRouter"), { status: j.error.code || 500 });
+      if (j.model) used = "o:" + j.model;
+      const ch = j.choices && j.choices[0];
+      return (ch && ch.delta && ch.delta.content) || "";
+    };
+  }
+  try {
+    const r = await fetch(url, { ...opt, signal: ctl.signal });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({})), e0 = Array.isArray(j) ? j[0] : j;
+      const msg = (e0 && e0.error && e0.error.message) || ("erreur " + r.status);
+      throw Object.assign(new Error((r.status === 429 ? "quota atteint. " : r.status === 503 ? "IA saturée. " : "") + msg), { status: r.status });
+    }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", text = "";
+    const eat = line => {
+      line = line.trim(); if (!line.startsWith("data:")) return;
+      const dt = line.slice(5).trim(); if (!dt || dt === "[DONE]") return;
+      let j; try { j = JSON.parse(dt); } catch (_) { return; }
+      const piece = pick(j); if (piece) { text += piece; onText(text); }
+    };
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break; arm();
+      buf += dec.decode(value, { stream: true });
+      let k; while ((k = buf.indexOf("\n")) >= 0) { eat(buf.slice(0, k)); buf = buf.slice(k + 1); }
+    }
+    if (buf) eat(buf);
+    text = text.trim(); if (!text) throw new Error("réponse vide");
+    return { text, used };
+  } catch (e) {
+    if (e.name === "AbortError") throw Object.assign(new Error(ext && ext.signal.aborted ? "arrêt demandé" : "délai dépassé (IA trop lente)"), { status: 0, stopped: !!(ext && ext.signal.aborted) });
+    if (e instanceof TypeError) throw Object.assign(new Error("réseau : " + e.message), { status: 0 });
+    throw e;
+  } finally { clearTimeout(idle); if (ext) ext.signal.removeEventListener("abort", kill); }
+}
+async function chatStream(sel, sys, hist, md, wait, am){
+  const f = get("fail", {}), recent = f[sel] && Date.now() - f[sel] < 10 * 60000;
+  const alt = backups(sel, [sel]).slice(0, 4);
+  const order = recent ? alt.concat([sel]) : [sel].concat(alt);
+  let last = null;
+  for (const m of order) {
+    let got = "";
+    try {
+      md.classList.add("streaming");
+      const r = await streamOnce(m, sys, hist, t => { got = t; wait.hidden = true; paintLive(md, t); });
+      md.classList.remove("streaming");
+      return r;
+    } catch (e) {
+      md.classList.remove("streaming");
+      if (e.stopped) { if (got) { am.err = "Réponse arrêtée."; return { text: got, used: m }; } throw e; }
+      last = e; markBad(m, e); if (fatal(e)) throw e;
+      if (got) { am.err = "Réponse coupée (" + e.message + "). Touche « Régénérer »."; return { text: got, used: m }; }
+    }
+  }
+  throw last || new Error("aucune IA disponible");
+}
+
+/* mode Équipe : les IA contrôlent, puis une réponse unique s'écrit en direct */
+async function chatTeam(hist, d, wait, md, am){
+  const lastQ = hist[hist.length - 1].content;
+  const conv = hist.slice(0, -1).map(h => (h.role === "assistant" ? "Réponse précédente : " : "Question précédente : ") + h.content.slice(0, 3000)).join("\n\n");
+  const text = (conv ? "Échanges précédents (contexte) :\n" + conv + "\n\n" : "") + "Demande : " + lastQ;
+  const jobs = teamJobs(text, "", "six");
+  const box = document.createElement("details"); box.className = "think"; box.open = true;
+  const sm = document.createElement("summary"); sm.textContent = "L'équipe vérifie · " + jobs.length + " IA"; box.appendChild(sm);
+  jobs.forEach(j => {
+    const rw = document.createElement("div"); rw.className = "agent";
+    const a = document.createElement("span"); a.textContent = j.name + " · " + label(j.sel);
+    const b = document.createElement("span"); b.className = "st run"; b.textContent = "en cours";
+    rw.append(a, b); box.appendChild(rw); j.st = b;
+  });
+  d.insertBefore(box, wait); wait.hidden = true; scrollEnd(true);
+  const t0 = Date.now();
+  const done = await Promise.all(jobs.map(j => {
+    const s = Date.now();
+    return (j.only ? callGLM(j.p) : call(j.sel, j.p)).then(res => { setSt(j.st, "ok", secs(s) + " s" + (res.note ? " · " + res.note : "")); return { name: j.name, ...res }; })
+      .catch(e => { setSt(j.st, "ko", j.only ? "indisponible" : "échec"); return { name: j.name, err: e.message, used: j.sel }; });
+  }));
+  if (chatAbort && chatAbort.signal.aborted) throw Object.assign(new Error("arrêt demandé"), { stopped: true });
+  const ok = done.filter(x => x.text);
+  am.team = done.map(x => ({ name: x.name, used: label(x.used), ok: !!x.text, text: (x.text || x.err || "").slice(0, 6000) }));
+  if (!ok.length) throw new Error("aucune IA de l'équipe n'a répondu");
+  sm.textContent = "Contrôlé par " + ok.length + "/" + jobs.length + " IA · rédaction de la réponse…";
+  wait.hidden = false; wait.textContent = "Rédaction de la réponse…";
+  const user = [{ role: "user", content: text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") }];
+  let r;
+  try { r = await chatStream($("mS").value, decideChat(), user, md, wait, am); }
+  catch (e) { if (e.stopped || fatal(e)) throw e; await waitOnline(90000); r = await chatStream($("mS").value, decideChat(), user, md, wait, am); }
+  am.teamSecs = secs(t0);
+  return r;
+}
+
+/* envoi */
+function setBusy(b){
+  chatBusy = b;
+  $("icSend").hidden = b; $("icStop").hidden = !b;
+  $("csend").setAttribute("aria-label", b ? "Arrêter" : "Envoyer"); $("csend").title = b ? "Arrêter" : "Envoyer";
+}
+async function answer(c){
+  setBusy(true); keepAwake(true);
+  const am = { role: "ai", text: "", date: nowStr(), mode: cmode };
+  const upto = c.msgs.length;
+  c.msgs.push(am);
+  const d = document.createElement("div"); d.className = "msg ai";
+  const wait = document.createElement("div"); wait.className = "wait"; wait.textContent = cmode === "team" ? "L'équipe se met au travail…" : "Réflexion…";
+  const md = document.createElement("div"); md.className = "md";
+  d.append(wait, md); $("thread").appendChild(d); scrollEnd(true);
+  chatAbort = new AbortController();
+  const t0 = Date.now();
+  try {
+    const hist = buildHistory(c, upto);
+    const r = cmode === "team" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat(), hist, md, wait, am);
+    am.text = r.text; am.used = r.used;
+    if (cmode !== "team" && !am.err && needCheck(am.text) && !(chatAbort && chatAbort.signal.aborted)) await verifyAnswer(hist, am, d);
+    am.secs = secs(t0);
+  } catch (e) {
+    if (e.stopped) am.err = "Réponse arrêtée.";
+    else am.err = "Pas de réponse : " + e.message + ". Vérifie la connexion, puis touche « Régénérer ».";
+  }
+  chatAbort = null; setBusy(false); keepAwake(false);
+  saveChats(); renderThread(); scrollEnd(true);
+}
+async function chatSend(){
+  if (chatBusy) { if (chatAbort) chatAbort.abort(); return; }
+  const text = $("cin").value.trim();
+  if (!text && !pendFiles.length) { $("cin").focus(); return; }
+  if (!(await ensureReady())) return;
+  let c = curChat();
+  if (!c) { c = { id: Date.now().toString(36), title: "", date: nowStr(), msgs: [] }; chats.unshift(c); chatId = c.id; }
+  if (!c.title) c.title = (text || pendFiles.map(f => f.name).join(", ")).replace(/\s+/g, " ").slice(0, 70);
+  c.msgs.push({ role: "user", text: text || "Analyse les pièces jointes.", files: pendFiles.map(f => f.name), att: pendFiles.map(f => "=== Fichier : " + f.name + " ===\n" + f.text).join("\n\n"), date: nowStr() });
+  c.date = nowStr();
+  pendFiles = []; renderAtt(); $("cin").value = ""; grow();
+  chats = [c].concat(chats.filter(x => x !== c)); saveChats(); renderThread();
+  await answer(c);
+}
+function regen(){
+  const c = curChat(); if (!c || chatBusy) return;
+  while (c.msgs.length && c.msgs[c.msgs.length - 1].role !== "user") c.msgs.pop();
+  if (!c.msgs.length) return;
+  saveChats(); renderThread(); answer(c);
+}
+
+/* zone de saisie */
+function grow(){ const t = $("cin"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, window.innerHeight * 0.38) + "px"; }
+$("cin").addEventListener("input", grow);
+$("cin").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); chatSend(); }
+});
+$("csend").addEventListener("click", chatSend);
+function paintMode(){
+  document.querySelectorAll("#cmode button").forEach(b => b.classList.toggle("on", b.dataset.c === cmode));
+  const n = 6 + (ZOK && $("kZ").value.trim() ? 1 : 0);
+  $("cmTeam").textContent = "Équipe · " + n + " IA";
+}
+document.querySelectorAll("#cmode button").forEach(b => b.addEventListener("click", () => { cmode = b.dataset.c; put("cmode", cmode); paintMode(); }));
+function renderAtt(){
+  const box = $("catt"); box.innerHTML = "";
+  pendFiles.forEach((f, i) => {
+    const s = document.createElement("span"); s.className = "chip"; s.textContent = "📎 " + f.name;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Retirer " + f.name);
+    x.addEventListener("click", () => { pendFiles.splice(i, 1); renderAtt(); });
+    s.appendChild(x); box.appendChild(s);
+  });
+}
+async function addFiles(list){
+  const files = [...list]; if (!files.length) return;
+  if (files.some(f => /^image\/|\.pdf$/i.test(f.type || f.name)) && !(await ensureReady())) return;
+  for (const f of files) {
+    toast("Lecture : " + f.name + "…");
+    try {
+      const t = (await readAny(f)).replace(/\n{3,}/g, "\n\n").trim();
+      if (!t) throw new Error("aucun texte trouvé");
+      pendFiles.push({ name: f.name, text: t }); renderAtt();
+    } catch (err) { toast(f.name + " : " + err.message); }
+  }
+  if (pendFiles.length) toast(pendFiles.length + " fichier(s) prêt(s).");
+}
+$("btnCfile").addEventListener("click", () => $("cfile").click());
+$("cfile").addEventListener("change", async e => { const fl = e.target.files; await addFiles(fl); e.target.value = ""; });
+$("cin").addEventListener("dragover", e => e.preventDefault());
+$("cin").addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+$("cin").addEventListener("paste", e => { const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); addFiles(fs); } });
+function renderSugg(){
+  const box = $("sugg"); box.innerHTML = "";
+  if (!prof) return;
+  P().sugg.forEach(([t, q]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", () => { $("cin").value = q; grow(); $("cin").focus(); }); box.appendChild(b); });
+}
+function applyProfile(){
+  $("btnProf").textContent = prof ? P().name + " ⇄" : "Profil";
+  $("profSel").value = prof || "ghazi";
+  $("author").value = get(pk("author"), "");
+  $("pnote").value = get(pk("pnote"), "");
+  const m = $("mask"); if (prof && P().strict) { m.checked = true; m.disabled = true; } else m.disabled = false;
+  $("who").hidden = !!prof; $("helloP").hidden = !prof;
+  $("rahmaWarn").hidden = !(prof && P().strict);
+  chats = get(pk("chats"), []); chatId = get(pk("chatCur"), null);
+  renderSugg(); renderThread();
+  if ($("v-hist").classList.contains("on")) renderHist();
+}
+function setProfile(v){ if (chatBusy || !PROFILES[v]) return; prof = v; put("prof", v); applyProfile(); toast("Profil : " + P().name); }
+$("btnProf").addEventListener("click", () => setProfile(prof === "ghazi" ? "rahma" : "ghazi"));
+$("profSel").addEventListener("change", e => setProfile(e.target.value));
+$("pnote").addEventListener("input", () => put(pk("pnote"), $("pnote").value));
+document.querySelectorAll("#who button").forEach(b => b.addEventListener("click", () => setProfile(b.dataset.p)));
+
+/* liste des discussions */
+$("btnNewChat").addEventListener("click", () => { if (chatBusy) return; chatId = null; put(pk("chatCur"), null); renderThread(); $("cin").focus(); });
+$("btnChats").addEventListener("click", () => {
+  const dr = document.createElement("div"); dr.id = "drawer";
+  const pan = document.createElement("div"); pan.className = "pan";
+  const h = document.createElement("h2"); h.textContent = "Discussions"; pan.appendChild(h);
+  const nw = document.createElement("button"); nw.type = "button"; nw.className = "main"; nw.style.marginTop = "4px"; nw.textContent = "Nouvelle discussion";
+  nw.addEventListener("click", () => { dr.remove(); $("btnNewChat").click(); }); pan.appendChild(nw);
+  if (!chats.length) { const p = document.createElement("p"); p.className = "hint"; p.textContent = "Aucune discussion pour le moment."; pan.appendChild(p); }
+  chats.forEach(x => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "it" + (x.id === chatId ? " on" : "");
+    b.textContent = x.title || "Sans titre"; const s = document.createElement("small"); s.textContent = x.date || ""; b.appendChild(s);
+    b.addEventListener("click", () => { if (chatBusy) return; chatId = x.id; put(pk("chatCur"), chatId); dr.remove(); renderThread(); scrollEnd(true); });
+    pan.appendChild(b);
+  });
+  if (chats.length) {
+    const del = document.createElement("button"); del.type = "button"; del.style.width = "100%"; del.style.marginTop = "14px"; del.textContent = "Effacer toutes les discussions";
+    del.addEventListener("click", () => {
+      if (!del.dataset.ok) { del.dataset.ok = "1"; del.textContent = "Touche encore pour confirmer"; return; }
+      chats = []; chatId = null; saveChats(); dr.remove(); renderThread();
+    });
+    pan.appendChild(del);
+  }
+  dr.appendChild(pan); dr.addEventListener("click", e => { if (e.target === dr) dr.remove(); });
+  document.body.appendChild(dr);
+});
+paintMode(); applyProfile();
+["kZ"].forEach(id => $(id).addEventListener("input", paintMode));
 
 if (!get("kG", "") && !get("kO", "")) show("set");
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
