@@ -859,7 +859,7 @@ async function run(){
     const s = Date.now();
     const pS = rules() + "\nRôle : DÉCIDEUR FINAL. Tu reçois plusieurs travaux sur la même demande. Recalcule toi-même chaque chiffre clé, puis TRANCHE : retiens une seule réponse, la plus juste, et assume-la. Ne présente jamais plusieurs options, ne dis jamais « selon les travaux », ne décris pas les désaccords : si deux chiffres diffèrent, garde le bon après recalcul, sans commentaire. Si une donnée manque, retiens l'hypothèse la plus prudente et dis-le en une ligne. Ta réponse est remise telle quelle à la direction : n'écris jamais les mots IA, intelligence artificielle, agent, modèle, analyste, contrôleur, red team, travaux ou contributions.\nRends exactement, sans rien avant ni après :\nÀ retenir : UNE phrase de 30 mots maximum avec le chiffre clé et la décision. " + (c.r ? "Commence par « Ton chiffre " + c.r + " est juste. » ou « Ton chiffre " + c.r + " est faux : le bon chiffre est … ». " : "") + "Le lecteur ne doit rien avoir à chercher ni à choisir.\n1. Réponse : l'explication en 1 à 3 phrases nettes, chiffres à l'appui.\n2. Chiffres clés : 3 à 6 lignes « libellé : valeur ».\n3. Décision : 3 à 5 actions concrètes, dans l'ordre de priorité, chacune avec responsable et délai.\n4. Vigilance : 1 à 3 points maximum, chacun avec sa parade.\n5. Fiabilité des chiffres : élevée, moyenne ou faible. Juge seulement la justesse des calculs ; les données absentes vont dans Vigilance.\n\n" + c.text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") + (ext ? "\n\n### Avis externes (à vérifier comme les autres)\n" + ext : "");
     chefRetry = { sel: $("mS").value, p: pS };
-    try { const res = await callChef($("mS").value, pS); final = res.text; chefRetry = null; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); done.push({ name: "Chef d'équipe", ...res }); }
+    try { const res = await callChef($("mS").value, pS); final = calcCheck(res.text).text; chefRetry = null; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); done.push({ name: "Chef d'équipe", ...res }); }
     catch (e) { setSt(chefSt, "ko", "échec"); final = "Connexion internet coupée pendant la synthèse finale. Touche « Relancer la synthèse » : les contrôles déjà faits sont gardés."; }
   }
   showFinal(final); keepAwake(false); $("btnRetry").hidden = !chefRetry;
@@ -1008,6 +1008,47 @@ function renderHist(){
 }
 $("btnHistClear").addEventListener("click", () => { put(pk("hist"), []); renderHist(); });
 
+/* contrôle arithmétique exact des calculs écrits « A op B = C » */
+function numFr(s){
+  let t = String(s).replace(/[\s  ]/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^[+\-]?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  return parseFloat(t);
+}
+function evalExpr(src){
+  let s = src.replace(/[×x✕]/g, "*").replace(/÷/g, "/").replace(/[−–]/g, "-");
+  s = s.replace(/(\d)[\s  ]+(?=\d{3}(?!\d))/g, "$1").replace(/(\d)[\s  ]+(?=\d{3}(?!\d))/g, "$1");
+  s = s.replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, "");
+  if (!/^[\d.+\-*/()]+$/.test(s)) return null;
+  let i = 0;
+  const peek = () => s[i], num = () => { const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+  const atom = () => { if (peek() === "(") { i++; const v = add(); if (peek() !== ")") throw 0; i++; return v; } if (peek() === "-") { i++; return -atom(); } if (peek() === "+") { i++; return atom(); } return num(); };
+  const mul = () => { let v = atom(); while (peek() === "*" || peek() === "/") { const o = s[i++], r = atom(); if (o === "/" && r === 0) throw 0; v = o === "*" ? v * r : v / r; } return v; };
+  const add = () => { let v = mul(); while (peek() === "+" || peek() === "-") { const o = s[i++], r = mul(); v = o === "+" ? v + r : v - r; } return v; };
+  try { const v = add(); if (i !== s.length || !isFinite(v)) return null; return { v, ops: (s.match(/[*/+\-]/g) || []).length, nums: (s.match(/\d+(\.\d+)?/g) || []).length }; } catch (_) { return null; }
+}
+function fmtFr(v, d){
+  const neg = v < 0, a = Math.abs(v).toFixed(d), [ip, dp] = a.split(".");
+  return (neg ? "-" : "") + ip.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (dp ? "," + dp : "");
+}
+function calcCheck(text){
+  let fixes = 0;
+  const out = String(text || "").replace(/([\d(][\d\s  .,()×x✕*/÷+\-−–]*?)\s*=\s*(\*\*)?\s*([+\-−]?)(\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(\s*%)?/g,
+    (all, left, bold, sign, right, pct) => {
+      const L = left.trim(); if (!/[×x✕*/÷+\-−–]/.test(L)) return all;
+      const e = evalExpr(L); if (!e || e.ops < 1 || e.nums < 2) return all;
+      const d = (right.split(",")[1] || "").length, stated = numFr(right) * (sign && sign !== "+" ? -1 : 1);
+      const tol = 0.5 * Math.pow(10, -d) + 1e-9 * Math.abs(e.v);
+      const x100 = /[×x✕*]\s*100(?![\d]|[\s\u00a0\u202f]\d{3})/.test(L);
+      const cands = [e.v]; if (pct && !x100) cands.push(e.v * 100);
+      if (cands.some(v => Math.abs(v - stated) <= tol)) return all;
+      const good = pct && !x100 && Math.abs(e.v) < 10 ? e.v * 100 : e.v;
+      fixes++;
+      return left + all.slice(left.length).replace(sign + right, (good < 0 ? "-" : sign === "+" ? "+" : "") + fmtFr(Math.abs(good), d));
+    });
+  return { text: out, fixes };
+}
+
 /* ---------- discussion (rendu type conversation) ---------- */
 let chats = get(pk("chats"), []), chatId = get(pk("chatCur"), null), cmode = get("cmode", "fast"), chatBusy = false, chatAbort = null, pendFiles = [];
 const curChat = () => chats.find(x => x.id === chatId) || null;
@@ -1119,7 +1160,8 @@ function actsEl(m, i, c){
     ["Partager", async () => { if (navigator.share) { try { await navigator.share({ title: "GRG-AI", text: m.text }); } catch (_) {} } else toast((await copyText(m.text)) ? "Partage indisponible : texte copié." : "Partage indisponible."); }]
   ];
   if (i === c.msgs.length - 1) items.push(["Régénérer", () => regen()]);
-  if (m.check === "ok" || m.check === "fixed") { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = m.check === "ok" ? "✓ Chiffres vérifiés" : "✓ Corrigé après vérification"; setTimeout(() => a.appendChild(bd), 0); }
+  const fixedB = m.check === "fixed" || (m.calcFix && m.check !== "pending");
+  if (m.check === "ok" || fixedB) { const bd = document.createElement("span"); bd.className = "badge"; bd.textContent = fixedB ? "✓ Corrigé après vérification" : "✓ Chiffres vérifiés"; setTimeout(() => a.appendChild(bd), 0); }
   items.forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", f); a.appendChild(b); });
   if (!m.text) [...a.children].forEach(b => { if (b.textContent !== "Régénérer") b.hidden = true; });
   return a;
@@ -1148,7 +1190,7 @@ function sysChat(){
     "Réponds dans la langue de l'utilisateur : français par défaut, arabe tunisien (derja) s'il écrit en derja. " +
     "Commence directement par la réponse, sans formule d'introduction et sans reformuler la question. Va à l'essentiel ; développe seulement si la demande l'exige. " +
     "Mise en forme Markdown sobre : paragraphes courts ; **gras** pour les chiffres et les points clés ; listes à puces pour des éléments parallèles ; listes numérotées pour des étapes ; tableau Markdown pour comparer ; titres ## seulement pour une réponse longue. Pas d'emojis. " +
-    "Exactitude avant tout : quand il y a des chiffres, montre le calcul et vérifie-le avant d'écrire. Montants : " + P().money + " sous le million, MD (millions de dinars) au-delà ; écris toujours « " + P().money + " ». Garde l'unité exacte de chaque chiffre. Arrondis : montants à l'unité, pourcentages à 1 ou 2 décimales, nombres de tickets, de clients ou d'articles à l'unité. " +
+    "Exactitude avant tout : quand il y a des chiffres, montre le calcul et vérifie-le avant d'écrire. Montants : " + P().money + " sous le million ; à partir d'un million, écris en MD (ex. 1,31 MD), avec le montant exact entre parenthèses si le détail compte ; écris toujours « " + P().money + " ». Garde l'unité exacte de chaque chiffre. Arrondis : montants à l'unité, pourcentages à 1 ou 2 décimales, nombres de tickets, de clients ou d'articles à l'unité. " +
     "Sois factuel : n'invente jamais un chiffre, un fait, un nom, une règle ou une source ; tout chiffre doit venir des données fournies ou d'un calcul montré, et un objectif chiffré est présenté comme une cible proposée calculée à partir des données. Toute échéance proposée est postérieure à la date du jour. Distingue ce que disent les données de ce que tu supposes, et ne retiens une cause que si les données la montrent. Pour un prix, un taux, une loi ou une actualité que tu ne peux pas vérifier, dis-le clairement. Si la demande est ambiguë, donne la réponse la plus probable puis pose une seule question. " +
     "Pour un texte à envoyer (mail, message, courrier), écris-le prêt à l'emploi, dans un style humain et naturel. Termine sans phrase creuse et sans proposer ton aide.";
 }
@@ -1165,12 +1207,19 @@ function pickVerifier(used){
 async function verifyAnswer(hist, am, c){
   const q = hist.map(h => (h.role === "assistant" ? "Réponse précédente : " : "Demande : ") + h.content.slice(0, h === hist[hist.length - 1] ? 40000 : 3000)).join("\n\n");
   const p = rules() + "\nRôle : CONTRÔLEUR QUALITÉ. Vérifie la réponse ci-dessous. Recalcule chaque chiffre, contrôle chaque unité, chaque fait, chaque date et la logique, par rapport à la demande et aux données fournies. Tout chiffre qui ne vient ni des données ni d'un calcul montré est une erreur : retire-le ou remplace-le par une cible calculée à partir des données. Toute échéance antérieure ou égale à la date du jour est une erreur. Si tout est exact, réponds uniquement : OK. Sinon, réécris la réponse complète corrigée, dans le même format Markdown et le même ton, sans aucune mention de la vérification ni des corrections.\n\n" + q + "\n\nRÉPONSE À VÉRIFIER :\n" + am.text;
-  try {
-    const r = await call(pickVerifier(am.used), p, 60000), t = (r.text || "").trim();
-    if (/^\W*ok\b/i.test(t) && t.length < 120) am.check = "ok";
-    else if (t.length >= Math.min(200, am.text.length * 0.5)) { am.text = t; am.check = "fixed"; }
-    am.checkBy = r.used;
-  } catch (_) { am.check = ""; }
+  const same = v => v === am.used || ((am.used || "").startsWith("o:") && v.startsWith("o:") && am.used.slice(2).startsWith(v.slice(2).replace(/:free$/, "")));
+  const list = chatOrder(pickVerifier(am.used)).filter(v => !same(v)).slice(0, 4), t0 = Date.now();
+  am.check = "";
+  for (const m of list) {
+    if (Date.now() - t0 > 75000) break;
+    try {
+      const r = await callOnce(m, p), t = (r.text || "").trim();
+      if (/^\W*ok\b/i.test(t) && t.length < 120) am.check = "ok";
+      else if (t.length >= Math.min(200, am.text.length * 0.5)) { const cc = calcCheck(t); am.text = cc.text; am.check = "fixed"; }
+      else continue;
+      am.checkBy = r.used; break;
+    } catch (e) { markBad(m, e); }
+  }
   saveChats();
   const i = c.msgs.indexOf(am), th = $("thread");
   if (curChat() === c && i >= 0 && th.children[i]) th.replaceChild(msgEl(am, i, c), th.children[i]);
@@ -1354,6 +1403,7 @@ async function answer(c){
     const hist = buildHistory(c, upto);
     const r = cmode === "team" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat(), hist, md, wait, am);
     am.text = r.text; am.used = r.used;
+    const cc = calcCheck(am.text); if (cc.fixes) { am.text = cc.text; am.calcFix = cc.fixes; }
     am.secs = secs(t0);
     if (cmode !== "team" && !am.err && needCheck(am.text) && !(chatAbort && chatAbort.signal.aborted)) { am.check = "pending"; setTimeout(() => verifyAnswer(hist, am, c), 0); }
   } catch (e) {
