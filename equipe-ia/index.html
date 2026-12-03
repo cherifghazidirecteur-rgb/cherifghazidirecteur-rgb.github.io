@@ -184,6 +184,8 @@ const $ = id => document.getElementById(id);
 const GB = "https://generativelanguage.googleapis.com/v1beta/";
 const OB = "https://openrouter.ai/api/v1/";
 const ZB = "https://api.z.ai/api/paas/v4/";
+// Z.ai refuse l'en-tête Authorization venant d'un navigateur : la clé passe dans l'adresse (HTTPS, vers Z.ai seulement).
+const zUrl = () => ZB + "chat/completions?Authorization=" + encodeURIComponent("Bearer " + $("kZ").value.trim());
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
@@ -392,7 +394,7 @@ async function visionOnce(sel, extra, urls){
   }
   const content = [{ type: "text", text: prompt }].concat(urls.map(u => ({ type: "image_url", image_url: { url: u } })));
   const isZ = sel.startsWith("z:");
-  const r = await tfetch((isZ ? ZB : OB) + "chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (isZ ? $("kZ") : $("kO")).value.trim() },
+  const r = await tfetch(isZ ? zUrl() : OB + "chat/completions", { method: "POST", headers: isZ ? { "Content-Type": "text/plain" } : { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim() },
     body: JSON.stringify({ model: sel.slice(2), temperature: 0, messages: [{ role: "user", content }] }) }, 90000);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(new Error((j.error && j.error.message) || ("erreur " + r.status)), { status: r.status });
@@ -505,7 +507,7 @@ async function callOnce(sel, prompt){
     return { text, used: sel };
   }
   if (sel.startsWith("z:")) {
-    const rz = await tfetch(ZB + "chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kZ").value.trim() },
+    const rz = await tfetch(zUrl(), { method: "POST", headers: { "Content-Type": "text/plain" },
       body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, messages: [{ role: "user", content: prompt }] }) });
     const jz = await rz.json().catch(() => ({}));
     if (!rz.ok || jz.error) throw Object.assign(new Error((rz.status === 429 ? "quota GLM atteint. " : "") + ((jz.error && (jz.error.message || jz.error.code)) || ("erreur " + rz.status))), { status: rz.status });
