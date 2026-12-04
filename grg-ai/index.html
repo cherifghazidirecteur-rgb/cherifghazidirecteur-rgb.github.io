@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d2b3a">
-<title>GRG-AI</title>
+<title>Ghazi Cherif IA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -140,7 +140,7 @@ header h1{white-space:nowrap}
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt=""><h1>GRG-AI</h1><button id="btnProf" type="button" title="Changer de profil"></button><button id="btnInstall" type="button" hidden>Installer</button><span id="keyState"></span></header>
+<header><img src="icon-192.png" alt=""><h1>Ghazi Cherif IA</h1><button id="btnProf" type="button" title="Changer de profil"></button><button id="btnInstall" type="button" hidden>Installer</button><span id="keyState"></span></header>
 <main>
 
 <section class="view on" id="v-chat">
@@ -253,7 +253,7 @@ header h1{white-space:nowrap}
 <section class="view" id="v-veil">
   <div class="card">
     <b>Mes veilles</b>
-    <p class="hint">Les veilles actives et dues se lancent à l'ouverture de GRG-AI. Application fermée, rien ne tourne.</p>
+    <p class="hint">Les veilles actives et dues se lancent à l'ouverture de Ghazi Cherif IA. Application fermée, rien ne tourne.</p>
     <button class="main" id="vAdd" type="button">＋ Nouvelle veille</button>
     <p class="hint">Sauvegarde ou transfert vers un autre appareil (sans les clés) :</p>
     <textarea id="vIO" rows="3" aria-label="Sauvegarde des veilles" placeholder="Colle ici une sauvegarde"></textarea>
@@ -351,7 +351,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 25;
+const APPV = 26;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -742,7 +742,7 @@ async function callOnce(sel, prompt){
   if (list.length < 3 && id !== "openrouter/free") list.push("openrouter/free");
   const r = await tfetch(OB + "chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "GRG-AI" },
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "Ghazi Cherif IA" },
     body: JSON.stringify({ model: id, models: list, temperature: 0.2, messages: [{ role: "user", content: prompt }] })
   });
   const j = await r.json().catch(() => ({}));
@@ -1227,7 +1227,7 @@ function actsEl(m, i, c){
     ["Word", () => exportFile("word", run(), toast)],
     ["PowerPoint", () => exportFile("ppt", run(), toast)],
     ["Excel", () => exportFile("xls", run(), toast)],
-    ["Partager", async () => { if (navigator.share) { try { await navigator.share({ title: "GRG-AI", text: m.text }); } catch (_) {} } else toast((await copyText(m.text)) ? "Partage indisponible : texte copié." : "Partage indisponible."); }]
+    ["Partager", async () => { if (navigator.share) { try { await navigator.share({ title: "Ghazi Cherif IA", text: m.text }); } catch (_) {} } else toast((await copyText(m.text)) ? "Partage indisponible : texte copié." : "Partage indisponible."); }]
   ];
   if (i === c.msgs.length - 1) items.push(["Régénérer", () => regen()]);
   const fixedB = m.check === "fixed" || (m.calcFix && m.check !== "pending");
@@ -1255,7 +1255,7 @@ function chatModel(){
   return g[0] || $("mS").value || rankOR()[0] || "o:openrouter/free";
 }
 function sysChat(){
-  return "Tu es GRG-AI, un assistant de travail professionnel. Date du jour : " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ". " +
+  return "Tu es Ghazi Cherif IA, un assistant de travail professionnel. Date du jour : " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ". " +
     "Utilisateur : " + P().ctx + " " + ((get(pk("pnote"), "") || "").trim() ? "Règles personnelles : " + get(pk("pnote"), "").trim() + " " : "") +
     "Réponds dans la langue de l'utilisateur : français par défaut, arabe tunisien (derja) s'il écrit en derja. " +
     "Commence directement par la réponse, sans formule d'introduction et sans reformuler la question. Va à l'essentiel ; développe seulement si la demande l'exige. " +
@@ -1344,7 +1344,7 @@ async function streamOnce(sel, sys, hist, onText, own){
     rankOR().map(v => v.slice(2)).filter(v => v !== id).slice(0, 2).forEach(v => list.push(v));
     if (list.length < 3 && id !== "openrouter/free") list.push("openrouter/free");
     url = OB + "chat/completions";
-    opt = { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "GRG-AI" },
+    opt = { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "Ghazi Cherif IA" },
       body: JSON.stringify({ model: id, models: list, stream: true, temperature: 0.4, messages: [{ role: "system", content: sys }].concat(hist) }) };
     pick = j => {
       if (j.error) throw Object.assign(new Error(j.error.message || "erreur OpenRouter"), { status: j.error.code || 500 });
