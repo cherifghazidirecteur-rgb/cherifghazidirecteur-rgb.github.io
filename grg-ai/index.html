@@ -351,7 +351,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 26;
+const APPV = 27;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -701,17 +701,21 @@ function maskText(t){
 }
 function label(v){ const m = models.find(x => x.v === v); return m ? m.t : v.replace(/^[goq]:/, "").replace("models/", ""); }
 
-function tfetch(url, opt, ms){
-  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 40000);
-  return fetch(url, { ...opt, signal: c.signal }).catch(e => { throw Object.assign(new Error(e.name === "AbortError" ? "délai dépassé (IA trop lente)" : "réseau : " + e.message), { status: 0 }); }).finally(() => clearTimeout(t));
+function tfetch(url, opt, ms, sig){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 60000), stop = () => c.abort();
+  if (sig) { if (sig.aborted) stop(); else sig.addEventListener("abort", stop); }
+  /* le délai couvre toute la réponse, pas seulement son début */
+  return fetch(url, { ...opt, signal: c.signal }).then(async r => new Response((await r.text()) || null, { status: r.status }))
+    .catch(e => { throw Object.assign(new Error(e.name === "AbortError" ? "délai dépassé (IA trop lente)" : "réseau : " + e.message), { status: 0 }); })
+    .finally(() => { clearTimeout(t); if (sig) sig.removeEventListener("abort", stop); });
 }
-async function callOnce(sel, prompt){
+async function callOnce(sel, prompt, sig){
   if (sel.startsWith("g:")) {
     const r = await tfetch(GB + sel.slice(2) + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": $("kG").value.trim() },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } })
-    });
+    }, 60000, sig);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error((r.status === 429 ? "quota Gemini atteint. " : r.status === 503 ? "IA Gemini saturée. " : "") + ((j.error && j.error.message) || ("erreur " + r.status))), { status: r.status });
     const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
@@ -721,7 +725,7 @@ async function callOnce(sel, prompt){
   }
   if (sel.startsWith("q:")) {
     const rq = await tfetch(QB + "chat/completions", { method: "POST", headers: qHeaders(),
-      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, messages: [{ role: "user", content: prompt }] }) }, 45000);
+      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, messages: [{ role: "user", content: prompt }] }) }, 45000, sig);
     const jq = await rq.json().catch(() => ({}));
     if (!rq.ok || jq.error) throw Object.assign(new Error((rq.status === 429 || rq.status === 413 ? "limite Groq atteinte. " : "") + ((jq.error && jq.error.message) || ("erreur " + rq.status))), { status: rq.status, groq: true });
     const cq = jq.choices && jq.choices[0] && jq.choices[0].message, tq = String((cq && cq.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
@@ -730,7 +734,7 @@ async function callOnce(sel, prompt){
   }
   if (sel.startsWith("z:")) {
     const rz = await tfetch(zUrl(), { method: "POST", headers: zHeaders(),
-      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] }) }, 60000);
+      body: JSON.stringify({ model: sel.slice(2), temperature: 0.2, thinking: { type: "disabled" }, messages: [{ role: "user", content: prompt }] }) }, 60000, sig);
     const jz = await rz.json().catch(() => ({}));
     if (!rz.ok || jz.error) throw Object.assign(new Error((rz.status === 429 ? "quota GLM atteint. " : "") + ((jz.error && (jz.error.message || jz.error.code)) || ("erreur " + rz.status))), { status: rz.status });
     const cz = jz.choices && jz.choices[0] && jz.choices[0].message, tz = ((cz && cz.content) || "").trim();
@@ -744,7 +748,7 @@ async function callOnce(sel, prompt){
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kO").value.trim(), "X-Title": "Ghazi Cherif IA" },
     body: JSON.stringify({ model: id, models: list, temperature: 0.2, messages: [{ role: "user", content: prompt }] })
-  });
+  }, 75000, sig);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw Object.assign(new Error((r.status === 429 ? "quota OpenRouter atteint. " : "") + ((j.error && j.error.message) || ("erreur " + r.status))), { status: r.status });
   const c = j.choices && j.choices[0] && j.choices[0].message;
@@ -771,23 +775,52 @@ function backups(sel, tried){
   const all = [...new Set(list)].filter(v => !tried.includes(v)), free = all.filter(v => !(failed[v] && now - failed[v] < 2 * 60000));
   return free.length ? free : all;
 }
-async function call(sel, prompt, budget){
+/* course de secours : si une IA tarde, une autre démarre en parallèle ; la première réponse gagne */
+function call(sel, prompt, budget, hedgeMs, taken){
   const f = get("fail", {}), recent = f[sel] && Date.now() - f[sel] < 2 * 60000;
-  const alt = backups(sel, [sel]).slice(0, 4);
-  const order = recent ? alt.concat([sel]) : [sel].concat(alt);
-  const t0 = Date.now();
-  let last;
-  for (const m of order) {
-    if (last && Date.now() - t0 > (budget || 90000)) break;
-    try {
-      const r = await callOnce(m, prompt);
-      if (m !== sel) { r.note = "secours"; r.why = label(sel) + " : " + (last ? last.message : "saturée il y a moins de 10 min").slice(0, 90); }
-      return r;
-    } catch (e) { last = e; markBad(m, e); if (fatal(e)) throw e; }
-  }
-  throw last;
+  let alt = backups(sel, [sel]);
+  if (taken) alt = alt.filter(v => !taken.has(v)).concat(alt.filter(v => taken.has(v)));
+  const order = (recent ? alt.concat([sel]) : [sel].concat(alt)).slice(0, 9);
+  return new Promise((resolve, reject) => {
+    let i = 0, running = 0, over = false, last = null, hedge = null;
+    const ctrls = [];
+    const end = (fn, v) => { if (over) return; over = true; clearTimeout(hedge); clearTimeout(limit); ctrls.forEach(c => c.abort()); fn(v); };
+    const limit = setTimeout(() => end(reject, last || new Error("délai dépassé (IA trop lentes)")), budget || 100000);
+    if (chatBusy && chatAbort) chatAbort.signal.addEventListener("abort", () => end(reject, Object.assign(new Error("arrêt demandé"), { stopped: true })), { once: true });
+    const launch = () => {
+      if (over) return;
+      if (i >= order.length) { if (!running) end(reject, last || new Error("aucune IA disponible")); return; }
+      if (running >= 3) return;
+      const m = order[i++], ac = new AbortController(); ctrls.push(ac); running++;
+      if (taken) taken.add(m);
+      clearTimeout(hedge); hedge = setTimeout(launch, hedgeMs || 18000);
+      callOnce(m, prompt, ac.signal).then(r => {
+        if (m !== sel) { r.note = "secours"; r.why = label(sel) + " : " + (last ? last.message : "trop lente ou saturée").slice(0, 90); }
+        end(resolve, r);
+      }).catch(e => {
+        running--; if (over) return;
+        last = e; markBad(m, e);
+        if (fatal(e) && m === sel) return end(reject, e);
+        launch();
+      });
+    };
+    launch();
+  });
 }
-
+/* un rôle de l'équipe ne reste jamais vide tant qu'une IA gratuite répond */
+async function agent(j, taken){
+  try {
+    if (j.only) {
+      try { return await callGLM(j.p); }
+      catch (e) { const r = await call(j.sel, j.p, 100000, 18000, taken); r.note = "remplaçant"; r.why = "GLM : " + e.message.slice(0, 90); return r; }
+    }
+    return await call(j.sel, j.p, 100000, 18000, taken);
+  } catch (e) {
+    if (fatal(e) || (chatAbort && chatAbort.signal.aborted)) throw e;
+    await new Promise(r => setTimeout(r, 12000));
+    const r = await call(j.sel, j.p, 80000, 8000); r.note = "2e essai"; return r;
+  }
+}
 function waitOnline(ms){
   return new Promise(res => {
     const ok = () => navigator.onLine && document.visibilityState === "visible";
@@ -797,10 +830,10 @@ function waitOnline(ms){
   });
 }
 async function callChef(sel, prompt){
-  try { return await call(sel, prompt, 120000); }
+  try { return await call(sel, prompt, 150000, 30000); }
   catch (e) {
     await waitOnline(90000); await new Promise(r => setTimeout(r, 1500));
-    const r = await call(sel, prompt, 120000); r.note = r.note || "reprise"; return r;
+    const r = await call(sel, prompt, 150000, 20000); r.note = r.note || "reprise"; return r;
   }
 }
 let wakeLock = null;
@@ -815,7 +848,8 @@ async function callGLM(prompt){
   const f = get("fail", {}), list = ["z:glm-4.7-flash", "z:glm-4.5-flash"].filter(m => !(f[m] && Date.now() - f[m] < 2 * 60000));
   let last = new Error("GLM saturé, réessaie dans 10 min");
   for (const m of (list.length ? list : ["z:glm-4.5-flash"])) {
-    try { const r = await callOnce(m, prompt); if (m !== "z:glm-4.7-flash") r.note = "GLM 4.5"; return r; } catch (e) { last = e; markBad(m, e); }
+    const ac = new AbortController(), k = setTimeout(() => ac.abort(), 30000);
+    try { const r = await callOnce(m, prompt, ac.signal).finally(() => clearTimeout(k)); if (m !== "z:glm-4.7-flash") r.note = "GLM 4.5"; return r; } catch (e) { last = e; markBad(m, e); }
   }
   throw last;
 }
@@ -913,11 +947,12 @@ async function run(){
   const t0 = Date.now();
   const jobs = teamJobs(c.text, c.r, mode);
   const chefSt = (() => { jobs.forEach(j => j.st = row(j.name + " · " + label(j.sel))); return row("Chef d'équipe · " + label($("mS").value)); })();
+  const taken = new Set(jobs.map(j => j.sel).concat($("mS").value));
   const done = await Promise.all(jobs.map(j => {
     setSt(j.st, "run", "en cours");
     const s = Date.now();
-    return (j.only ? callGLM(j.p) : call(j.sel, j.p)).then(res => { setSt(j.st, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); return { name: j.name, ...res }; })
-      .catch(e => { setSt(j.st, "ko", j.only ? "indisponible" : "échec"); return { name: j.name, err: e.message, used: j.sel }; });
+    return agent(j, taken).then(res => { if (res.used !== j.sel) j.st.previousSibling.textContent = j.name + " · " + label(res.used); setSt(j.st, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); return { name: j.name, ...res }; })
+      .catch(e => { setSt(j.st, "ko", "échec"); return { name: j.name, err: e.message, used: j.sel }; });
   }));
   const ok = done.filter(x => x.text);
   let final = "";
@@ -1452,10 +1487,11 @@ async function chatTeam(hist, d, wait, md, am){
   });
   d.insertBefore(box, wait); wait.hidden = true; scrollEnd(true);
   const t0 = Date.now();
+  const taken = new Set(jobs.map(j => j.sel).concat($("mS").value));
   const done = await Promise.all(jobs.map(j => {
     const s = Date.now();
-    return (j.only ? callGLM(j.p) : call(j.sel, j.p)).then(res => { setSt(j.st, "ok", secs(s) + " s" + (res.note ? " · " + res.note : "")); return { name: j.name, ...res }; })
-      .catch(e => { setSt(j.st, "ko", j.only ? "indisponible" : "échec"); return { name: j.name, err: e.message, used: j.sel }; });
+    return agent(j, taken).then(res => { if (res.used !== j.sel) j.st.previousSibling.textContent = j.name + " · " + label(res.used); setSt(j.st, "ok", secs(s) + " s" + (res.note ? " · " + res.note : "")); return { name: j.name, ...res }; })
+      .catch(e => { setSt(j.st, "ko", "échec"); return { name: j.name, err: e.message, used: j.sel }; });
   }));
   if (chatAbort && chatAbort.signal.aborted) throw Object.assign(new Error("arrêt demandé"), { stopped: true });
   const ok = done.filter(x => x.text);
