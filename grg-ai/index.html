@@ -137,6 +137,11 @@ header h1{white-space:nowrap}
 .checking{font-size:13.5px;color:var(--soft);margin-top:8px;display:flex;gap:8px;align-items:center}
 .checking::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 1s infinite}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#1d2b3a;color:#fff;padding:9px 14px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+.md p,.md li,.md td,.md th,.md h2,.md h3{unicode-bidi:plaintext;text-align:start}
+header h1{flex:1 0 auto;white-space:nowrap}
+#keyState{min-width:0;text-align:right}
+@media (max-width:480px){header{gap:6px}header img{display:none}header h1{font-size:15px}#keyState{font-size:9px;max-width:62px;line-height:1.25;overflow:hidden}header button{padding-left:8px;padding-right:8px;font-size:12px;white-space:nowrap}nav button{font-size:12px;padding-left:2px;padding-right:2px;min-width:0}}
+@media (max-width:359px){#keyState{display:none}}
 </style>
 </head>
 <body>
@@ -298,6 +303,15 @@ header h1{white-space:nowrap}
     OpenRouter : <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (sans moyen de paiement)</p>
   </div>
   <div class="card">
+    <h2>Langue, voix et notifications</h2>
+    <label for="lng">Langue des réponses (Discussion)</label>
+    <select id="lng"><option value="auto">Automatique (ta langue)</option><option value="fr">Français</option><option value="en">English</option><option value="tn">تونسي (dialecte tunisien)</option></select>
+    <div class="check"><input type="checkbox" id="autoRead"><label for="autoRead" style="margin:0;font-weight:400">Lire chaque réponse à voix haute</label></div>
+    <div class="check"><input type="checkbox" id="notif"><label for="notif" style="margin:0;font-weight:400">Me notifier quand une réponse ou une veille est prête</label></div>
+    <button type="button" id="vTest">Tester la voix</button> <button type="button" id="nTest">Tester la notification</button>
+    <div id="vnMsg" class="hint">La voix vient de ton appareil. Les notifications arrivent seulement si l'application est ouverte, même en arrière-plan.</div>
+  </div>
+  <div class="card">
     <h2>Rôles</h2>
     <label for="mA">Analyste</label><select id="mA"></select>
     <label for="mC">Contrôleur (recalcule seul)</label><select id="mC"></select>
@@ -351,7 +365,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 27;
+const APPV = 28;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -967,6 +981,7 @@ async function run(){
     try { const res = await callChef($("mS").value, pS); final = calcCheck(res.text).text; chefRetry = null; setSt(chefSt, "ok", ((Date.now() - s) / 1000).toFixed(0) + " s" + (res.note ? " · " + res.note : "")); done.push({ name: "Chef d'équipe", ...res }); }
     catch (e) { setSt(chefSt, "ko", "échec"); final = "Connexion internet coupée pendant la synthèse finale. Touche « Relancer la synthèse » : les contrôles déjà faits sont gardés."; }
   }
+  if (ok.length) notify("Analyse de l'équipe prête", final);
   showFinal(final); keepAwake(false); $("btnRetry").hidden = !chefRetry;
   const box = document.createElement("details"), sum = document.createElement("summary");
   const total = ((Date.now() - t0) / 1000).toFixed(0);
@@ -1258,6 +1273,7 @@ function actsEl(m, i, c){
   const q = ((c.msgs.slice(0, i).reverse().find(x => x.role === "user") || {}).text) || c.title;
   const run = () => ({ q, final: m.text, date: m.date || nowStr() });
   const items = [
+    ["Écouter", () => { if (speaking) stopSpeak(); else speak(m.text); }],
     ["Copier", async () => toast((await copyText(m.text)) ? "Réponse copiée." : "Copie impossible.")],
     ["Word", () => exportFile("word", run(), toast)],
     ["PowerPoint", () => exportFile("ppt", run(), toast)],
@@ -1289,6 +1305,73 @@ function chatModel(){
   const g = $("kG").value.trim() ? gRank().filter(v => isStd(v) && !/lite/i.test(v)) : [];
   return g[0] || $("mS").value || rankOR()[0] || "o:openrouter/free";
 }
+/* ---------- langue, voix, notifications ---------- */
+function langRule(){
+  const l = get("lng", "auto");
+  return l === "fr" ? " Langue imposée : réponds en français, quelle que soit la langue de la demande."
+    : l === "en" ? " Mandatory language: answer entirely in English, whatever the language of the request."
+    : l === "tn" ? " Langue imposée : réponds en dialecte tunisien (derja tunisienne, pas en arabe littéraire), écrit en lettres arabes. Garde les chiffres en chiffres occidentaux et les unités telles quelles." : "";
+}
+const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let speaking = null;
+function stopSpeak(){ speaking = null; if (canSpeak) speechSynthesis.cancel(); }
+function speechLang(t){
+  if ((t.match(/[\u0600-\u06FF]/g) || []).length > t.length * 0.25) return "ar-TN";
+  const en = (t.match(/\b(the|and|is|are|you|of|to|with|for)\b/gi) || []).length, fr = (t.match(/\b(le|la|les|et|est|des|pour|de|un|une)\b/gi) || []).length;
+  return en > fr ? "en-US" : "fr-FR";
+}
+function plain(t){
+  return t.split(/\n+\**(?:Sources?|المصادر)\**\s*:?\**\s*\n/)[0].replace(/```[\s\S]*?```/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "")
+    .replace(/^\s*\|?[-: |]+\|[-: |]*$/gm, "").replace(/[*_#`>]/g, "").replace(/\|/g, ", ");
+}
+function speak(text){
+  if (!canSpeak) { toast("La lecture vocale n'existe pas sur ce navigateur."); return; }
+  stopSpeak();
+  const t = plain(text), lang = speechLang(t), base = lang.slice(0, 2), vs = speechSynthesis.getVoices();
+  const norm = v => v.lang.replace("_", "-").toLowerCase();
+  const voice = vs.find(v => norm(v) === lang.toLowerCase()) || vs.find(v => norm(v).startsWith(base));
+  if (vs.length && !voice) { toast(base === "ar" ? "Aucune voix arabe sur cet appareil : ajoute-la dans les réglages de synthèse vocale." : "Aucune voix pour cette langue sur cet appareil."); return; }
+  /* phrases courtes : certains navigateurs coupent les longues lectures */
+  const parts = [];
+  t.split(/(?<=[.!?؟:;])\s+|\n+/).forEach(x => { x = x.trim(); while (x.length > 180) { let k = x.lastIndexOf(" ", 180); if (k < 60) k = 180; parts.push(x.slice(0, k)); x = x.slice(k).trim(); } if (x) parts.push(x); });
+  const token = speaking = {};
+  let i = 0;
+  const next = () => {
+    if (speaking !== token || i >= parts.length) { if (speaking === token) speaking = null; return; }
+    const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = voice ? voice.lang : lang; if (voice) u.voice = voice;
+    u.onend = next; u.onerror = () => { if (speaking === token) speaking = null; };
+    token.u = u; speechSynthesis.speak(u);
+  };
+  next();
+}
+async function notify(title, body, force){
+  if (!get("notif", false) || !("Notification" in window) || Notification.permission !== "granted") return false;
+  if (!force && document.visibilityState === "visible") return false;
+  const o = { body: plain(body || "").replace(/\s+/g, " ").slice(0, 140), icon: "icon-192.png", badge: "icon-192.png", tag: "gci" };
+  try {
+    const reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.showNotification(title, o); else new Notification(title, o);
+    return true;
+  } catch (_) { return false; }
+}
+$("lng").value = get("lng", "auto"); $("autoRead").checked = !!get("autoRead", false);
+$("notif").checked = !!get("notif", false) && "Notification" in window && Notification.permission === "granted";
+$("lng").addEventListener("change", () => put("lng", $("lng").value));
+$("autoRead").addEventListener("change", () => { put("autoRead", $("autoRead").checked); if (!$("autoRead").checked) stopSpeak(); });
+async function askNotif(){
+  if (!("Notification" in window)) { $("vnMsg").textContent = "Ce navigateur ne propose pas de notifications. Sur iPhone, installe d'abord l'application sur l'écran d'accueil."; return false; }
+  const ok = (await Notification.requestPermission()) === "granted";
+  if (!ok) $("vnMsg").textContent = "Notifications refusées : autorise-les pour ce site dans les réglages du navigateur.";
+  return ok;
+}
+$("notif").addEventListener("change", async () => { const on = $("notif").checked && await askNotif(); $("notif").checked = on; put("notif", on); if (on) $("vnMsg").textContent = "Notifications activées."; });
+$("nTest").addEventListener("click", async () => {
+  if (!(await askNotif())) return;
+  put("notif", true); $("notif").checked = true;
+  $("vnMsg").textContent = (await notify("Ghazi Cherif IA", "La notification fonctionne.", true)) ? "Notification envoyée." : "La notification n'a pas pu s'afficher sur cet appareil.";
+});
+$("vTest").addEventListener("click", () => { const l = get("lng", "auto"); speak(l === "en" ? "Hello, the voice is working and ready to help you." : l === "tn" ? "عسلامة، الصوت يخدم و أنا حاضر باش نعاونك." : "Bonjour, la voix fonctionne et je suis prêt à t'aider."); });
+
 function sysChat(){
   return "Tu es Ghazi Cherif IA, un assistant de travail professionnel. Date du jour : " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ". " +
     "Utilisateur : " + P().ctx + " " + ((get(pk("pnote"), "") || "").trim() ? "Règles personnelles : " + get(pk("pnote"), "").trim() + " " : "") +
@@ -1312,7 +1395,7 @@ function pickVerifier(used){
 }
 async function verifyAnswer(hist, am, c){
   const q = hist.map(h => (h.role === "assistant" ? "Réponse précédente : " : "Demande : ") + h.content.slice(0, h === hist[hist.length - 1] ? 40000 : 3000)).join("\n\n");
-  const p = rules() + "\nRôle : CONTRÔLEUR QUALITÉ. Vérifie la réponse ci-dessous. Recalcule chaque chiffre, contrôle chaque unité, chaque fait, chaque date et la logique, par rapport à la demande et aux données fournies. Tout chiffre qui ne vient ni des données ni d'un calcul montré est une erreur : retire-le ou remplace-le par une cible calculée à partir des données. Toute échéance antérieure ou égale à la date du jour est une erreur. Si tout est exact, réponds uniquement : OK. Sinon, réécris la réponse complète corrigée, dans le même format Markdown et le même ton, sans aucune mention de la vérification ni des corrections.\n\n" + q + "\n\nRÉPONSE À VÉRIFIER :\n" + am.text;
+  const p = rules() + langRule() + "\nRôle : CONTRÔLEUR QUALITÉ. Vérifie la réponse ci-dessous. Recalcule chaque chiffre, contrôle chaque unité, chaque fait, chaque date et la logique, par rapport à la demande et aux données fournies. Tout chiffre qui ne vient ni des données ni d'un calcul montré est une erreur : retire-le ou remplace-le par une cible calculée à partir des données. Toute échéance antérieure ou égale à la date du jour est une erreur. Si tout est exact, réponds uniquement : OK. Sinon, réécris la réponse complète corrigée, dans le même format Markdown et le même ton, sans aucune mention de la vérification ni des corrections.\n\n" + q + "\n\nRÉPONSE À VÉRIFIER :\n" + am.text;
   const same = v => v === am.used || ((am.used || "").startsWith("o:") && v.startsWith("o:") && am.used.slice(2).startsWith(v.slice(2).replace(/:free$/, "")));
   const list = chatOrder(pickVerifier(am.used)).filter(v => !same(v)).slice(0, 4), t0 = Date.now();
   am.check = "";
@@ -1501,8 +1584,8 @@ async function chatTeam(hist, d, wait, md, am){
   wait.hidden = false; wait.textContent = "Rédaction de la réponse…";
   const user = [{ role: "user", content: text + "\n\n" + ok.map(x => "### " + x.name + "\n" + x.text).join("\n\n") }];
   let r;
-  try { r = await chatStream($("mS").value, decideChat(), user, md, wait, am, 20000); }
-  catch (e) { if (e.stopped || fatal(e)) throw e; await waitOnline(90000); r = await chatStream($("mS").value, decideChat(), user, md, wait, am, 20000); }
+  try { r = await chatStream($("mS").value, decideChat() + langRule(), user, md, wait, am, 20000); }
+  catch (e) { if (e.stopped || fatal(e)) throw e; await waitOnline(90000); r = await chatStream($("mS").value, decideChat() + langRule(), user, md, wait, am, 20000); }
   am.teamSecs = secs(t0);
   return r;
 }
@@ -1597,7 +1680,7 @@ function setBusy(b){
   $("csend").setAttribute("aria-label", b ? "Arrêter" : "Envoyer"); $("csend").title = b ? "Arrêter" : "Envoyer";
 }
 async function answer(c){
-  setBusy(true); keepAwake(true);
+  stopSpeak(); setBusy(true); keepAwake(true);
   const am = { role: "ai", text: "", date: nowStr(), mode: cmode };
   const upto = c.msgs.length;
   c.msgs.push(am);
@@ -1611,7 +1694,7 @@ async function answer(c){
     const hist = buildHistory(c, upto);
     const web = await addWeb(hist, wait);
     if (chatAbort.signal.aborted) throw Object.assign(new Error("arrêt demandé"), { stopped: true });
-    const r = cmode === "team" && prof !== "perso" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat(), hist, md, wait, am);
+    const r = cmode === "team" && prof !== "perso" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat() + langRule(), hist, md, wait, am);
     am.text = fixMarge(r.text); am.used = r.used;
     const cc = calcCheck(am.text); if (cc.fixes) { am.text = cc.text; am.calcFix = cc.fixes; }
     am.secs = secs(t0);
@@ -1623,6 +1706,7 @@ async function answer(c){
   }
   chatAbort = null; setBusy(false); keepAwake(false);
   saveChats(); renderThread(); scrollEnd(true);
+  if (am.text) { notify("Réponse prête", am.text); if (get("autoRead", false)) speak(am.text); }
 }
 async function chatSend(){
   if (chatBusy) { if (chatAbort) chatAbort.abort(); return; }
@@ -1768,7 +1852,7 @@ async function runVeille(v){
   const c = curChat(); const a = c && c.msgs[c.msgs.length - 1];
   if (c) { c.title = "Veille : " + v.title; saveChats(); renderThread(); }
   const ok = !!(a && a.text);
-  if (ok) { v.last = dayKey(new Date()); saveV(); }
+  if (ok) { v.last = dayKey(new Date()); saveV(); notify("Veille prête : " + v.title, a.text, true); }
   if (back && back !== v.prof) toast("Résultat dans le profil « " + PROFILES[v.prof].name + " »");
   return ok;
 }

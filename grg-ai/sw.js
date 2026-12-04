@@ -1,4 +1,4 @@
-const CACHE = "grg-ai-v22";
+const CACHE = "grg-ai-v23";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -19,4 +19,12 @@ self.addEventListener("fetch", e => {
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
   );
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const w = list.find(c => c.url.startsWith(self.registration.scope));
+    return w ? w.focus() : self.clients.openWindow("./");
+  }));
 });
