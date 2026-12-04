@@ -176,7 +176,7 @@ header h1{flex:1 0 auto;white-space:nowrap}
         <button type="button" class="ibtn" id="btnCfile" aria-label="Joindre des fichiers" title="Joindre des fichiers">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
         </button>
-        <input type="file" id="cfile" multiple accept=".csv,.txt,.md,.json,.xml,.html,.htm,.rtf,.xlsx,.xls,.xlsm,.ods,.pdf,.docx,.pptx,.odt,.odp,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/*" hidden>
+        <input type="file" id="cfile" multiple hidden>
         <div class="cmode" id="cmode">
           <button type="button" data-c="fast">Rapide</button>
           <button type="button" data-c="team" id="cmTeam">Équipe</button>
@@ -200,7 +200,7 @@ header h1{flex:1 0 auto;white-space:nowrap}
       <button id="btnFile" type="button">Importer des fichiers</button>
       <button id="btnClear" type="button">Vider</button>
     </div>
-    <input type="file" id="file" multiple accept=".csv,.txt,.md,.json,.xml,.html,.htm,.rtf,.xlsx,.xls,.xlsm,.ods,.pdf,.docx,.pptx,.odt,.odp,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/*" hidden>
+    <input type="file" id="file" multiple hidden>
     <div id="fileMsg" class="hint"></div>
     <div class="hint">Photos et PDF scannés : ils sont envoyés à Google (Gemini) pour être lus. Pas de documents clients.</div>
     <label for="r">Résultat à contrôler (facultatif)</label>
@@ -263,7 +263,7 @@ header h1{flex:1 0 auto;white-space:nowrap}
     <p class="hint">Importe ton fichier Excel : code, désignation, marque, poids, prix Biwai. La liste et les prix restent sur cet appareil. Seuls les noms des articles partent à la recherche.</p>
     <button type="button" id="pwTpl">Modèle vide</button>
     <label for="pwFile">Ma liste (.xlsx, .xls, .csv)</label>
-    <input type="file" id="pwFile" accept=".xlsx,.xls,.xlsm,.ods,.csv">
+    <input type="file" id="pwFile">
     <label for="pwComp">Concurrents (une ligne : Nom = site)</label>
     <textarea id="pwComp" rows="5"></textarea>
     <label for="pwN">Nombre d'articles par passage</label>
@@ -384,7 +384,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 29;
+const APPV = 30;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
