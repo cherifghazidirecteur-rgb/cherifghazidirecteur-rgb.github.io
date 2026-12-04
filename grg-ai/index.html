@@ -269,6 +269,7 @@ header h1{flex:1 0 auto;white-space:nowrap}
     <label for="pwN">Nombre d'articles par passage</label>
     <input type="number" id="pwN" value="50" min="1" max="600">
     <div class="check"><input type="checkbox" id="pwDeep"><label for="pwDeep" style="margin:0;font-weight:400">Recherche approfondie, site par site (jusqu'à 6 requêtes par article au lieu d'une)</label></div>
+    <div id="pwMap"></div>
     <p class="hint" id="pwInfo"></p>
     <button class="main" type="button" id="pwGo">Chercher les articles suivants</button>
     <button type="button" id="pwXls">Exporter en Excel</button> <button type="button" id="pwRef">Relire les liens connus</button> <button type="button" id="pwNew">Nouveau passage</button> <button type="button" id="pwClear">Effacer la liste</button>
@@ -384,7 +385,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 30;
+const APPV = 31;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -2071,6 +2072,7 @@ function pwPaint(msg){
   if (msg !== undefined) $("pwMsg").textContent = msg;
   $("pwGo").textContent = pwRun ? "Arrêter" : "Chercher les articles suivants";
   ["pwRef", "pwNew", "pwFile", "pwClear"].forEach(i => $(i).disabled = pwRun);
+  $("pwMap").hidden = pwRun;
   if (pwRun) return;
   const box = $("pwDoubt"); box.innerHTML = "";
   let shown = 0;
@@ -2086,26 +2088,66 @@ function pwPaint(msg){
   }));
   if (s.doubt > shown) box.insertAdjacentHTML("beforeend", "<p class=\"hint\">" + (s.doubt - shown) + " autres cas à confirmer après ceux-ci.</p>");
 }
+const pwH = c => String(c).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+let pwSrc = null;
+const PW_COLS = [["d", "Désignation"], ["c", "Code article"], ["b", "Marque"], ["w", "Poids"], ["p", "Prix Biwai"]];
+/* repère l'onglet, la ligne de titres et les colonnes ; l'utilisateur peut corriger */
+function pwDetect(sheets){
+  let best = null;
+  sheets.forEach(s => {
+    const rows = s.rows;
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const h = rows[i].map(pwH);
+      if (h.filter(Boolean).length < 2 || h.some(x => x.length > 60)) continue;
+      const col = (...res) => { for (const re of res) { const k = h.findIndex(x => re.test(x)); if (k >= 0) return k; } return -1; };
+      const d = col(/design|libell|intitule|description/, /^(nom )?(de l.)?(articles?|produits?)( biwai)?$/, /^(?!.*(code|ref|nb|nombre|famille|prix|n°|id\b)).*(article|produit)/);
+      if (d < 0) continue;
+      const map = { d, c: col(/^code(?!.*barre)/, /code.?art|^ref|^article id|code/), b: col(/marque/), w: col(/poids|grammage|contenance|format/), p: col(/prix.*biwai|biwai.*prix/, /prix.*vente|^pv\b|^p\.?v/, /^prix(?!.*(carrefour|geant|yaghlane|monoprix|mg|similaire|achat))/) };
+      const score = rows.length - i + Object.values(map).filter(v => v >= 0).length * 1000;
+      if (!best || score > best.score) best = { s, hi: i, map, score, sure: true };
+      break;
+    }
+  });
+  if (best) return best;
+  const s = sheets.slice().sort((a, b) => b.rows.length - a.rows.length)[0];
+  const hi = Math.max(0, s.rows.findIndex(r => r.filter(x => String(x).trim()).length >= 2));
+  const letters = s.rows[hi] ? s.rows[hi].map((_, k) => s.rows.slice(hi + 1, hi + 60).reduce((n, r) => n + (String(r[k] || "").match(/[a-zA-ZÀ-ÿ؀-ۿ]/g) || []).length, 0)) : [];
+  return { s, hi, map: { d: letters.indexOf(Math.max(0, ...letters)), c: -1, b: -1, w: -1, p: -1 }, sure: false };
+}
+function pwApply(){
+  const { s, hi, map } = pwSrc;
+  const old = new Map(pw.arts.map(a => [a.c + "|" + a.d, a]));
+  const txt = (r, k) => k >= 0 ? String(r[k] === undefined ? "" : r[k]).trim() : "";
+  const arts = s.rows.slice(hi + 1).map(r => {
+    const a = { c: txt(r, map.c), d: txt(r, map.d), b: txt(r, map.b), w: txt(r, map.w), p: null, r: {} };
+    const v = +txt(r, map.p).replace(/[^\d.,-]/g, "").replace(",", "."); if (v > 0) a.p = Math.round(v * 1000) / 1000;
+    const o = old.get(a.c + "|" + a.d); if (o) { a.r = o.r; a.done = o.done; a.no = o.no; }
+    return a;
+  }).filter(a => a.d && /[a-zA-ZÀ-ÿ؀-ۿ]/.test(a.d));
+  pw = { arts }; pwSave();
+  const nb = arts.filter(a => !pwBrand(a)).length, np = arts.filter(a => a.p === null).length;
+  pwPaint((arts.length ? arts.length + " articles importés (onglet « " + s.name + " »)." : "Aucun article dans cette colonne.") + (pwSrc.sure ? "" : " Colonne devinée : vérifie ci-dessous.") + (nb ? " " + nb + " sans marque reconnue : leurs prix resteront à confirmer." : "") + (np ? " " + np + " sans prix Biwai." : ""));
+}
+function pwMapUI(){
+  const box = $("pwMap"); box.innerHTML = "";
+  if (!pwSrc) return;
+  const head = pwSrc.s.rows[pwSrc.hi] || [], ex = pwSrc.s.rows[pwSrc.hi + 1] || [];
+  const n = Math.max(head.length, ex.length);
+  PW_COLS.forEach(([key, name]) => {
+    const l = document.createElement("label"), sel = document.createElement("select"); sel.id = "pwc_" + key; l.htmlFor = sel.id; l.textContent = "Colonne « " + name + " »";
+    sel.add(new Option("(aucune)", -1));
+    for (let k = 0; k < n; k++) sel.add(new Option((String(head[k] || "").trim() || "Colonne " + (k + 1)) + (ex[k] !== undefined && ex[k] !== "" ? " — ex. " + String(ex[k]).slice(0, 30) : ""), k));
+    sel.value = String(pwSrc.map[key]);
+    sel.addEventListener("change", () => { pwSrc.map[key] = +sel.value; pwApply(); });
+    box.append(l, sel);
+  });
+}
 async function pwImport(f){
   try {
     const X = await lib("xlsx"), wb = X.read(await f.arrayBuffer(), { type: "array", raw: /\.csv$/i.test(f.name) });
-    const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
-    const hi = rows.slice(0, 15).findIndex(r => r.some(c => /d[ée]signation|libell[ée]/i.test(c)));
-    if (hi < 0) throw new Error("colonne « Désignation » introuvable");
-    const h = rows[hi].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
-    const cd = col(/d[ée]signation|libell[ée]/i), cc = col(/^code|code.?article|^r[ée]f/i), cb = col(/marque/i), cw = col(/poids|grammage|contenance|format/i);
-    let cp = col(/prix.*biwai/i); if (cp < 0) cp = col(/prix.*vente|^pv\b/i); if (cp < 0) cp = col(/prix/i);
-    const old = new Map(pw.arts.map(a => [a.c + "|" + a.d, a]));
-    const arts = rows.slice(hi + 1).map(r => {
-      const a = { c: cc >= 0 ? String(r[cc]).trim() : "", d: String(r[cd]).trim(), b: cb >= 0 ? String(r[cb]).trim() : "", w: cw >= 0 ? String(r[cw]).trim() : "", p: null, r: {} };
-      const v = cp >= 0 ? +String(r[cp]).replace(/[^\d.,-]/g, "").replace(",", ".") : NaN; if (v > 0) a.p = Math.round(v * 1000) / 1000;
-      const o = old.get(a.c + "|" + a.d); if (o) { a.r = o.r; a.done = o.done; a.no = o.no; }
-      return a;
-    }).filter(a => a.d);
-    if (!arts.length) throw new Error("aucun article trouvé");
-    pw = { arts }; pwSave();
-    const nb = arts.filter(a => !pwBrand(a)).length, np = arts.filter(a => a.p === null).length;
-    pwPaint(arts.length + " articles importés." + (nb ? " " + nb + " sans marque reconnue : leurs prix resteront à confirmer." : "") + (np ? " " + np + " sans prix Biwai." : ""));
+    const sheets = wb.SheetNames.map(name => ({ name, rows: X.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", blankrows: false }) })).filter(s => s.rows.length > 1);
+    if (!sheets.length) throw new Error("fichier vide ou illisible");
+    pwSrc = pwDetect(sheets); pwMapUI(); pwApply();
   } catch (e) { pwPaint("Import impossible : " + e.message + "."); }
 }
 async function pwBook(){
@@ -2183,7 +2225,7 @@ async function pwExport(){
   } catch (e) { toast("Export impossible : " + e.message); }
 }
 function pwLoad(){
-  pw = get(pk("pw"), { arts: [] });
+  pw = get(pk("pw"), { arts: [] }); pwSrc = null; pwMapUI();
   $("pwComp").value = get(pk("pwComp"), PW_COMP);
   pwPaint("");
 }
@@ -2195,7 +2237,7 @@ $("pwRef").addEventListener("click", pwRefresh);
 $("pwXls").addEventListener("click", pwExport);
 const pwTwice = (id, label, f) => $(id).addEventListener("click", e => { const b = e.target; if (b.dataset.ok) { delete b.dataset.ok; b.textContent = label; f(); } else { b.dataset.ok = "1"; b.textContent = "Toucher encore"; setTimeout(() => { delete b.dataset.ok; b.textContent = label; }, 4000); } });
 pwTwice("pwNew", "Nouveau passage", () => { pw.arts.forEach(a => a.done = false); pwSave(); pwPaint("Nouveau passage prêt. Les prix déjà trouvés gardent leur date."); });
-pwTwice("pwClear", "Effacer la liste", () => { pw = { arts: [] }; pwSave(); pwPaint("Liste effacée."); });
+pwTwice("pwClear", "Effacer la liste", () => { pw = { arts: [] }; pwSrc = null; pwMapUI(); pwSave(); pwPaint("Liste effacée."); });
 pwLoad();
 /* montants d'une réponse web absents des sources : signalés */
 function unsourced(text, corpus){
