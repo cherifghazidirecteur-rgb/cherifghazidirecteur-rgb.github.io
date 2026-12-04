@@ -142,6 +142,8 @@ header h1{flex:1 0 auto;white-space:nowrap}
 #keyState{min-width:0;text-align:right}
 @media (max-width:480px){header{gap:6px}header img{display:none}header h1{font-size:15px}#keyState{font-size:9px;max-width:62px;line-height:1.25;overflow:hidden}header button{padding-left:8px;padding-right:8px;font-size:12px;white-space:nowrap}nav button{font-size:12px;padding-left:2px;padding-right:2px;min-width:0}}
 @media (max-width:359px){#keyState{display:none}}
+#pwXls,#pwRef,#pwNew,#pwClear{margin-top:8px}
+.pwd{border-top:1px solid rgba(128,128,128,.35);padding:8px 0;font-size:13px;overflow-wrap:anywhere}.pwd input{width:90px;display:inline-block;margin-right:6px}.pwd button{margin:4px 4px 0 0}
 </style>
 </head>
 <body>
@@ -257,6 +259,23 @@ header h1{flex:1 0 auto;white-space:nowrap}
 
 <section class="view" id="v-veil">
   <div class="card">
+    <b>Veille prix (liste d'articles)</b>
+    <p class="hint">Importe ton fichier Excel : code, désignation, marque, poids, prix Biwai. La liste et les prix restent sur cet appareil. Seuls les noms des articles partent à la recherche.</p>
+    <button type="button" id="pwTpl">Modèle vide</button>
+    <label for="pwFile">Ma liste (.xlsx, .xls, .csv)</label>
+    <input type="file" id="pwFile" accept=".xlsx,.xls,.xlsm,.ods,.csv">
+    <label for="pwComp">Concurrents (une ligne : Nom = site)</label>
+    <textarea id="pwComp" rows="5"></textarea>
+    <label for="pwN">Nombre d'articles par passage</label>
+    <input type="number" id="pwN" value="50" min="1" max="600">
+    <div class="check"><input type="checkbox" id="pwDeep"><label for="pwDeep" style="margin:0;font-weight:400">Recherche approfondie, site par site (jusqu'à 6 requêtes par article au lieu d'une)</label></div>
+    <p class="hint" id="pwInfo"></p>
+    <button class="main" type="button" id="pwGo">Chercher les articles suivants</button>
+    <button type="button" id="pwXls">Exporter en Excel</button> <button type="button" id="pwRef">Relire les liens connus</button> <button type="button" id="pwNew">Nouveau passage</button> <button type="button" id="pwClear">Effacer la liste</button>
+    <p class="hint" id="pwMsg" role="status"></p>
+    <div id="pwDoubt"></div>
+  </div>
+  <div class="card">
     <b>Mes veilles</b>
     <p class="hint">Les veilles actives et dues se lancent à l'ouverture de Ghazi Cherif IA. Application fermée, rien ne tourne.</p>
     <button class="main" id="vAdd" type="button">＋ Nouvelle veille</button>
@@ -365,7 +384,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 28;
+const APPV = 29;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -555,6 +574,7 @@ const LIBS = {
   xlsx: ["xlsx@0.18.5/dist/xlsx.full.min.js", () => window.XLSX],
   pdf: ["pdfjs-dist@3.11.174/build/pdf.min.js", () => window.pdfjsLib],
   mammoth: ["mammoth@1.8.0/mammoth.browser.min.js", () => window.mammoth],
+  exceljs: ["exceljs@4.4.0/dist/exceljs.min.js", () => window.ExcelJS],
   jszip: ["jszip@3.10.1/dist/jszip.min.js", () => window.JSZip],
   pptx: ["pptxgenjs@3.12.0/dist/pptxgen.bundle.js", () => window.PptxGenJS],
   docx: ["docx@8.5.0/build/index.umd.js", () => window.docx],
@@ -1698,6 +1718,7 @@ async function answer(c){
     am.text = fixMarge(r.text); am.used = r.used;
     const cc = calcCheck(am.text); if (cc.fixes) { am.text = cc.text; am.calcFix = cc.fixes; }
     am.secs = secs(t0);
+    if (web) am.text += unsourced(am.text, hist.map(h => h.content).join("\n"));
     am.text += srcMd(web, hist[hist.length - 1].content.includes("\n\nConsigne : réponds toujours"));
     if (cmode !== "team" && !am.err && needCheck(am.text) && !(chatAbort && chatAbort.signal.aborted)) { am.check = "pending"; setTimeout(() => verifyAnswer(hist, am, c), 0); }
   } catch (e) {
@@ -1788,7 +1809,7 @@ function applyProfile(){
   renderSugg(); renderThread();
   if ($("v-hist").classList.contains("on")) renderHist();
 }
-function setProfile(v){ if (chatBusy || !PROFILES[v]) return; prof = v; put("prof", v); applyProfile(); toast("Profil : " + P().name); }
+function setProfile(v){ if (chatBusy || pwRun || !PROFILES[v]) return; prof = v; put("prof", v); applyProfile(); pwLoad(); toast("Profil : " + P().name); }
 $("btnProf").addEventListener("click", () => setProfile(prof === "ghazi" ? "rahma" : prof === "rahma" ? "perso" : "ghazi"));
 $("profSel").addEventListener("change", e => setProfile(e.target.value));
 $("pnote").addEventListener("input", () => put(pk("pnote"), $("pnote").value));
@@ -1898,6 +1919,291 @@ $("vImp").addEventListener("click", () => {
   } catch (_) { toast("Sauvegarde illisible"); }
 });
 renderVeilles();
+/* ---------- veille prix par articles ---------- */
+const PW_COMP = "Carrefour = carrefour.tn\nGéant = geantdrive.tn\nBen Yaghlane = benyaghlane.tn\nMonoprix = monoprix.tn\nMG = mg.tn";
+const PW_BRANDS = "delice,vitalait,natilait,president,land or,landor,danone,yab,soignon,mamie nova,tunisie lait,lilas,jouda,warda,sicam,randa,saida,cristal,nestle,elle et vire,paysan breton,bridel,milkana,vache qui rit,kiri,galbani,jadida,goldina,said,sbz,mazraa,chahia,el mazraa";
+const PW_VAR = "fraise vanille chocolat banane peche abricot nature citron mangue coco caramel noisette pistache ananas cerise framboise myrtille pomme poire cafe moka praline light allege entier ecreme demi lactose bio sucre sale doux fume ail herbes poivre olive cumin harissa cheddar mozzarella emmental edam gouda".split(" ");
+const PW_ABBR = { yrt: "yaourt", yt: "yaourt", yaourth: "yaourt", yoghourt: "yaourt", arom: "aromatise", from: "fromage", frge: "fromage", frg: "fromage", nat: "nature", choco: "chocolat", van: "vanille", fr: "fraise", ecr: "ecreme" };
+const PW_STOP = /^(de|du|des|la|le|les|au|aux|a|en|et|d|l|avec|pot|paquet|pack|boite|bouteille|brique|sachet|barquette|pcs|pc|unite|tunisie|prix|g|gr|kg|ml|cl)$/;
+let pw = get(pk("pw"), { arts: [] }), pwRun = false, pwStop = false, pwUsed = 0;
+const pwSave = () => { try { localStorage.setItem("eq_" + pk("pw"), JSON.stringify(pw)); } catch (e) { toast("Mémoire pleine : exporte le fichier, puis efface l'historique."); } };
+const pwNorm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/(\d),(\d)/g, "$1.$2").replace(/[^a-z0-9.\u0600-\u06ff]+/g, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
+const PW_W = /(?:(\d+)\s*[x*]\s*)?(\d+(?:\.\d+)?)\s*(kg|grs?|g|ml|cl|litres?|l)(?![a-z])/g;
+function pwWeights(s){
+  const out = [];
+  for (const m of pwNorm(s).matchAll(PW_W)) {
+    const u = m[3][0] === "k" ? ["g", 1000] : m[3][0] === "g" ? ["g", 1] : m[3] === "ml" ? ["ml", 1] : m[3] === "cl" ? ["ml", 10] : ["ml", 1000];
+    out.push((m[1] && +m[1] > 1 ? +m[1] + "x" : "") + Math.round(+m[2] * u[1]) + u[0]);
+  }
+  return [...new Set(out)];
+}
+const pwWords = s => pwNorm(s).replace(PW_W, " ").split(" ").map(w => PW_ABBR[w] || w).filter(w => w && !PW_STOP.test(w) && !/^[\d.x]+$/.test(w));
+const pwHas = (set, w) => set.has(w) || set.has(w + "s") || set.has(w + "e") || (w.length > 3 && /[se]$/.test(w) && set.has(w.slice(0, -1)));
+function pwBrand(a){
+  if (a.b) return a.b;
+  const d = " " + pwNorm(a.d) + " ";
+  return PW_BRANDS.split(",").find(b => d.includes(" " + b + " ")) || "";
+}
+/* identique = marque, variante et poids identiques ; sinon similaire ou à confirmer */
+function pwMatch(a, title){
+  const t = new Set(pwWords(title)), brand = pwBrand(a), bw = pwWords(brand);
+  if (bw.length && !bw.every(w => pwHas(t, w))) return null;
+  const want = pwWords(a.d).filter(w => !bw.includes(w)), found = want.filter(w => pwHas(t, w));
+  if (want.length && found.length < Math.ceil(want.length / 2)) return null;
+  const mine = new Set(want.concat(bw)), extra = [...t].filter(w => PW_VAR.some(v => w === v || w === v + "s" || w === v + "e") && !pwHas(mine, w));
+  const missing = want.filter(w => !found.includes(w));
+  const w1 = pwWeights(a.w && /[a-z]/i.test(a.w) ? a.w : a.d), w2 = pwWeights(title);
+  if (!bw.length) return { st: "doubt", why: "marque inconnue dans la liste" };
+  if (!w1.length) return { st: "doubt", why: "poids inconnu dans la liste" };
+  if (!w2.length) return { st: "doubt", why: "poids absent du titre trouvé" };
+  const sameW = w2.length === 1 && w2[0] === w1[0];
+  if (!sameW) return { st: "sim", why: "poids différent (" + w2.join(", ") + ")" };
+  if (extra.length) return { st: "sim", why: "variante différente (" + extra.join(", ") + ")" };
+  if (missing.length) return { st: "doubt", why: "mots absents du titre : " + missing.join(", ") };
+  return { st: "ok", why: "" };
+}
+function pwPrices(s){
+  const out = [];
+  for (const m of String(s || "").matchAll(/(?<![\d.,])(\d{1,4}[.,]\d{3})\s*(?:dt\b|tnd\b|د\.?\s?ت)|(?:\btnd|\bdt)\s*(\d{1,4}[.,]\d{3})(?![\d])/gi)) {
+    const v = +(m[1] || m[2]).replace(",", ".");
+    if (v > 0 && v < 2000) out.push(v);
+  }
+  return out;
+}
+const pwFmt = v => v.toFixed(3).replace(".", ",");
+const pwRank = { ok: 3, doubt: 2, sim: 1 };
+function pwCell(a, x){
+  const m = pwMatch(a, x.title || ""); if (!m) return null;
+  const pr = [...new Set(pwPrices((x.title || "") + "\n" + (x.content || "")))];
+  if (!pr.length) return null;
+  const c = { st: m.st, why: m.why, price: pr[0], title: String(x.title || "").slice(0, 140), url: x.url, date: new Date().toLocaleDateString("fr-FR") };
+  if (pr.length > 1) { if (c.st === "ok") c.st = "doubt"; c.why = (c.why ? c.why + " ; " : "") + "plusieurs prix sur la page : " + pr.slice(0, 4).map(pwFmt).join(" / "); }
+  return c;
+}
+function pwComps(){
+  return $("pwComp").value.split("\n").map(l => { const [n, d] = l.split("=").map(s => (s || "").trim()); return n && d ? { n, d: d.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "") } : null; }).filter(Boolean);
+}
+const pwOn = (url, d) => { try { const h = new URL(url).hostname; return h === d || h.endsWith("." + d); } catch (e) { return false; } };
+async function pwApi(path, body){
+  const r = await tfetch("https://api.tavily.com/" + path, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("kT").value.trim() }, body: JSON.stringify(body) }, 30000);
+  if (!r.ok) throw Object.assign(new Error([429, 432, 433].includes(r.status) ? "quota Tavily atteint" : r.status === 401 ? "clé Tavily refusée" : "erreur Tavily " + r.status), { status: r.status });
+  pwUsed++;
+  return (await r.json()).results || [];
+}
+function pwKeep(a, comps, res){
+  const best = {};
+  res.forEach(x => {
+    const k = comps.find(c => pwOn(x.url, c.d)); if (!k) return;
+    if ((a.no || []).includes(x.url)) return;
+    const c = pwCell(a, x); if (!c) return;
+    if (!best[k.n] || pwRank[c.st] > pwRank[best[k.n].st]) best[k.n] = c;
+  });
+  Object.entries(best).forEach(([n, c]) => {
+    const old = a.r[n];
+    if (!old || old.date !== c.date || pwRank[c.st] >= pwRank[old.st]) if (!(old && old.st === "ok" && c.st !== "ok")) a.r[n] = c;
+  });
+}
+async function pwSearch(a, comps, deep){
+  const q = [pwBrand(a), a.d, a.w, "prix"].filter(Boolean).join(" ").slice(0, 390);
+  pwKeep(a, comps, await pwApi("search", { query: q, max_results: 20, include_domains: comps.map(c => c.d) }));
+  if (deep) for (const k of comps) {
+    if (pwStop) return false;
+    if (a.r[k.n] && a.r[k.n].st === "ok" && a.r[k.n].date === new Date().toLocaleDateString("fr-FR")) continue;
+    pwKeep(a, [k], await pwApi("search", { query: q, max_results: 8, include_domains: [k.d] }));
+  }
+  return true;
+}
+async function pwStart(job){
+  if (pwRun) { pwStop = true; return; }
+  const comps = pwComps();
+  if (!pw.arts.length) return toast("Importe d'abord ta liste d'articles.");
+  if (!comps.length) return toast("Ajoute au moins un concurrent : Nom = site.");
+  if (!$("kT").value.trim()) return toast("Ajoute ta clé Tavily dans Réglages.");
+  pwRun = true; pwStop = false; pwUsed = 0; keepAwake(true); pwPaint();
+  let end = "";
+  try { end = await job(comps); }
+  catch (e) { end = "Arrêt : " + e.message + ". Les résultats sont gardés. Relance plus tard."; }
+  pwRun = false; keepAwake(false); pwSave(); pwPaint(end + " Requêtes Tavily utilisées : " + pwUsed + ".");
+  notify("Veille prix", end);
+}
+const pwNext = () => pwStart(async comps => {
+  const todo = pw.arts.filter(a => !a.done).slice(0, Math.max(1, +$("pwN").value || 50)), deep = $("pwDeep").checked;
+  if (!todo.length) return "Tous les articles sont déjà cherchés. Touche « Nouveau passage » pour recommencer.";
+  let n = 0;
+  for (const a of todo) {
+    if (pwStop) break;
+    pwPaint("Recherche " + (n + 1) + "/" + todo.length + " : " + a.d);
+    if (!(await pwSearch(a, comps, deep))) break;
+    a.done = true; n++; pwSave();
+    await new Promise(r => setTimeout(r, 700));
+  }
+  return n + " article(s) cherché(s).";
+});
+/* relecture des liens déjà confirmés : un prix inchangé est reconfirmé, un prix différent reste à confirmer */
+const pwRefresh = () => pwStart(async () => {
+  const list = [];
+  pw.arts.forEach(a => Object.values(a.r).forEach(c => { if (c.st === "ok" && c.url) list.push(c); }));
+  if (!list.length) return "Aucun lien confirmé à relire.";
+  let same = 0, diff = 0;
+  for (let i = 0; i < list.length && !pwStop; i += 20) {
+    pwPaint("Relecture " + Math.min(i + 20, list.length) + "/" + list.length);
+    const part = list.slice(i, i + 20), res = await pwApi("extract", { urls: [...new Set(part.map(c => c.url))] });
+    part.forEach(c => {
+      const x = res.find(y => y.url === c.url); if (!x) return;
+      const raw = String(x.raw_content || ""), at = raw.toLowerCase().indexOf(c.title.toLowerCase().slice(0, 25));
+      const pr = pwPrices(at >= 0 ? raw.slice(at) : raw); if (!pr.length) return;
+      c.date = new Date().toLocaleDateString("fr-FR");
+      if (Math.abs(pr[0] - c.price) < 0.0005) same++;
+      else { c.st = "doubt"; c.why = "prix modifié ? ancien " + pwFmt(c.price) + ", lu " + pwFmt(pr[0]); c.price = pr[0]; diff++; }
+    });
+    pwSave();
+  }
+  return same + " prix reconfirmé(s), " + diff + " à confirmer.";
+});
+function pwStats(){
+  const s = { n: pw.arts.length, done: 0, cov: 0, ok: 0, sim: 0, doubt: 0 };
+  pw.arts.forEach(a => { if (a.done) s.done++; const c = Object.values(a.r); if (c.some(x => x.st === "ok")) s.cov++; c.forEach(x => s[x.st]++); });
+  return s;
+}
+function pwPaint(msg){
+  const s = pwStats();
+  $("pwInfo").textContent = s.n ? s.n + " articles · " + s.done + " cherchés · " + s.cov + " avec un prix identique · " + s.ok + " prix identiques, " + s.sim + " similaires, " + s.doubt + " à confirmer" : "Aucune liste importée.";
+  if (msg !== undefined) $("pwMsg").textContent = msg;
+  $("pwGo").textContent = pwRun ? "Arrêter" : "Chercher les articles suivants";
+  ["pwRef", "pwNew", "pwFile", "pwClear"].forEach(i => $(i).disabled = pwRun);
+  if (pwRun) return;
+  const box = $("pwDoubt"); box.innerHTML = "";
+  let shown = 0;
+  pw.arts.forEach(a => Object.entries(a.r).forEach(([n, c]) => {
+    if (c.st !== "doubt" || shown >= 30) return; shown++;
+    const d = document.createElement("div"); d.className = "pwd";
+    d.innerHTML = "<b>" + esc(a.d) + "</b><br>" + esc(n) + " : " + pwFmt(c.price) + " Dt · " + esc(c.why) + "<br><a target=\"_blank\" rel=\"noopener\" href=\"" + esc(/^https?:/.test(c.url) ? c.url : "#") + "\">" + esc(c.title || "page") + "</a><br>";
+    const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.value = pwFmt(c.price); inp.setAttribute("aria-label", "Prix");
+    const mk = (t, f) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", () => { f(); pwSave(); pwPaint(); }); return b; };
+    const set = st => { const v = +inp.value.replace(",", "."); if (v > 0) c.price = v; c.st = st; c.why = "validé à la main"; };
+    d.append(inp, mk("Identique", () => set("ok")), mk("Similaire", () => set("sim")), mk("Rejeter", () => { (a.no = a.no || []).push(c.url); delete a.r[n]; }));
+    box.appendChild(d);
+  }));
+  if (s.doubt > shown) box.insertAdjacentHTML("beforeend", "<p class=\"hint\">" + (s.doubt - shown) + " autres cas à confirmer après ceux-ci.</p>");
+}
+async function pwImport(f){
+  try {
+    const X = await lib("xlsx"), wb = X.read(await f.arrayBuffer(), { type: "array", raw: /\.csv$/i.test(f.name) });
+    const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+    const hi = rows.slice(0, 15).findIndex(r => r.some(c => /d[ée]signation|libell[ée]/i.test(c)));
+    if (hi < 0) throw new Error("colonne « Désignation » introuvable");
+    const h = rows[hi].map(c => String(c).trim()), col = re => h.findIndex(c => re.test(c));
+    const cd = col(/d[ée]signation|libell[ée]/i), cc = col(/^code|code.?article|^r[ée]f/i), cb = col(/marque/i), cw = col(/poids|grammage|contenance|format/i);
+    let cp = col(/prix.*biwai/i); if (cp < 0) cp = col(/prix.*vente|^pv\b/i); if (cp < 0) cp = col(/prix/i);
+    const old = new Map(pw.arts.map(a => [a.c + "|" + a.d, a]));
+    const arts = rows.slice(hi + 1).map(r => {
+      const a = { c: cc >= 0 ? String(r[cc]).trim() : "", d: String(r[cd]).trim(), b: cb >= 0 ? String(r[cb]).trim() : "", w: cw >= 0 ? String(r[cw]).trim() : "", p: null, r: {} };
+      const v = cp >= 0 ? +String(r[cp]).replace(/[^\d.,-]/g, "").replace(",", ".") : NaN; if (v > 0) a.p = Math.round(v * 1000) / 1000;
+      const o = old.get(a.c + "|" + a.d); if (o) { a.r = o.r; a.done = o.done; a.no = o.no; }
+      return a;
+    }).filter(a => a.d);
+    if (!arts.length) throw new Error("aucun article trouvé");
+    pw = { arts }; pwSave();
+    const nb = arts.filter(a => !pwBrand(a)).length, np = arts.filter(a => a.p === null).length;
+    pwPaint(arts.length + " articles importés." + (nb ? " " + nb + " sans marque reconnue : leurs prix resteront à confirmer." : "") + (np ? " " + np + " sans prix Biwai." : ""));
+  } catch (e) { pwPaint("Import impossible : " + e.message + "."); }
+}
+async function pwBook(){
+  const E = await lib("exceljs"), wb = new E.Workbook(), who = $("author").value.trim();
+  wb.creator = who; wb.lastModifiedBy = who; wb.calcProperties.fullCalcOnLoad = true;
+  return wb;
+}
+function pwStyle(ws, widths){
+  widths.forEach((w, i) => ws.getColumn(i + 1).width = w);
+  ws.eachRow((row, n) => row.eachCell({ includeEmpty: true }, c => {
+    c.font = { name: "Calibri", size: 11, bold: n === 1, color: { argb: n === 1 ? "FFFFFFFF" : "FF000000" } };
+    c.alignment = { vertical: "top", wrapText: true };
+    c.border = { top: { style: "thin", color: { argb: "FFBFBFBF" } }, left: { style: "thin", color: { argb: "FFBFBFBF" } }, bottom: { style: "thin", color: { argb: "FFBFBFBF" } }, right: { style: "thin", color: { argb: "FFBFBFBF" } } };
+    if (n === 1) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+  }));
+}
+const pwXl = async (wb, name) => save(new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name);
+async function pwTemplate(){
+  const wb = await pwBook(), ws = wb.addWorksheet("Articles");
+  ws.addRow(["Code", "Désignation", "Marque", "Poids", "Prix Biwai (Dt)"]);
+  pwStyle(ws, [14, 46, 18, 12, 16]);
+  ws.getColumn(1).numFmt = "@"; ws.getColumn(5).numFmt = "0.000";
+  await pwXl(wb, "Modele_liste_articles.xlsx");
+}
+async function pwExport(){
+  if (!pw.arts.length) return toast("Aucune liste à exporter.");
+  try {
+    const comps = pwComps(), wb = await pwBook();
+    const sy = wb.addWorksheet("Synthèse"), ws = wb.addWorksheet("Veille"), pv = wb.addWorksheet("Preuves");
+    const head = ["Code article", "Désignation", "Marque", "Poids", "Prix Biwai (Dt)"];
+    comps.forEach(k => head.push("Prix " + k.n + " (Dt)", "Écart " + k.n + " (Dt)", "Prix similaire " + k.n + " (Dt)"));
+    head.push("Observation"); ws.addRow(head);
+    pv.addRow(["Code article", "Désignation", "Concurrent", "Type", "Prix (Dt)", "Titre trouvé", "Lien", "Date de lecture"]);
+    const L = n => ws.getColumn(n).letter, red = "FFF4B6B6", green = "FFC6E0B4", fills = [];
+    pw.arts.forEach((a, i) => {
+      const n = i + 2, row = [a.c, a.d, pwBrand(a), a.w || pwWeights(a.d)[0] || "", a.p], obs = [];
+      comps.forEach((k, j) => {
+        const c = a.r[k.n], col = 6 + j * 3, ok = c && c.st === "ok", gap = ok && a.p !== null ? Math.round((a.p - c.price) * 1000) / 1000 : "";
+        row.push(ok ? c.price : null, { formula: "IF(AND(ISNUMBER($E" + n + "),ISNUMBER(" + L(col) + n + ")),$E" + n + "-" + L(col) + n + ",\"\")", result: gap }, c && c.st === "sim" ? c.price : null);
+        if (gap !== "" && Math.abs(gap) >= 0.0005) fills.push([n, col + 1, gap > 0 ? red : green]);
+        if (c && c.st === "doubt") obs.push(k.n + " : à confirmer, " + pwFmt(c.price) + " Dt (" + c.why + ")");
+        if (c && c.st === "sim") obs.push(k.n + " similaire : " + c.why);
+        if (c) pv.addRow([a.c, a.d, k.n, { ok: "Identique", sim: "Similaire", doubt: "À confirmer (non vérifié)" }[c.st], c.price, c.title, { text: c.url, hyperlink: c.url }, c.date]);
+      });
+      if (!a.done) obs.push("non cherché");
+      row.push(obs.join(" | ")); ws.addRow(row);
+    });
+    const last = pw.arts.length + 1;
+    pwStyle(ws, [13, 42, 15, 10, 13].concat(...comps.map(() => [13, 13, 15]), [60]));
+    ws.getColumn(1).numFmt = "@";
+    for (let c = 5; c < head.length; c++) ws.getColumn(c).numFmt = "0.000";
+    fills.forEach(([r, c, f]) => ws.getRow(r).getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: f } });
+    comps.forEach((k, j) => {
+      const g = L(7 + j * 3), fill = a => ({ fill: { type: "pattern", pattern: "solid", bgColor: { argb: a }, fgColor: { argb: a } } });
+      ws.addConditionalFormatting({ ref: g + "2:" + g + last, rules: [
+        { type: "expression", priority: 1, formulae: ["AND(ISNUMBER(" + g + "2)," + g + "2>0.0005)"], style: fill(red) },
+        { type: "expression", priority: 2, formulae: ["AND(ISNUMBER(" + g + "2)," + g + "2<-0.0005)"], style: fill(green) }] });
+    });
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: last, column: head.length } };
+    pv.getColumn(5).numFmt = "0.000"; pwStyle(pv, [13, 40, 14, 24, 11, 50, 55, 15]);
+    sy.addRow(["Concurrent", "Prix identiques", "Biwai plus cher", "Biwai moins cher", "Même prix", "Prix similaires"]);
+    comps.forEach((k, j) => {
+      const rg = c => "Veille!" + L(c) + "2:" + L(c) + last, cells = pw.arts.map(a => ({ a, c: a.r[k.n] })), ok = cells.filter(x => x.c && x.c.st === "ok");
+      const gaps = ok.filter(x => x.a.p !== null).map(x => x.a.p - x.c.price);
+      sy.addRow([k.n, { formula: "COUNT(" + rg(6 + j * 3) + ")", result: ok.length },
+        { formula: "COUNTIF(" + rg(7 + j * 3) + ",\">0.0005\")", result: gaps.filter(g => g > 0.0005).length },
+        { formula: "COUNTIF(" + rg(7 + j * 3) + ",\"<-0.0005\")", result: gaps.filter(g => g < -0.0005).length },
+        { formula: "COUNT(" + rg(7 + j * 3) + ")-C" + (j + 2) + "-D" + (j + 2), result: gaps.filter(g => Math.abs(g) <= 0.0005).length },
+        { formula: "COUNT(" + rg(8 + j * 3) + ")", result: cells.filter(x => x.c && x.c.st === "sim").length }]);
+    });
+    const s = pwStats();
+    sy.addRow([]); sy.addRow(["Articles de la liste", s.n]); sy.addRow(["Articles cherchés", s.done]); sy.addRow(["Articles avec un prix identique", s.cov]); sy.addRow(["Cas à confirmer", s.doubt]);
+    pwStyle(sy, [34, 16, 16, 17, 12, 16]);
+    await pwXl(wb, new Date().toLocaleDateString("fr-FR").replace(/\//g, ".") + "_Veille_Concurrents_de_" + s.n + "_articles.xlsx");
+  } catch (e) { toast("Export impossible : " + e.message); }
+}
+function pwLoad(){
+  pw = get(pk("pw"), { arts: [] });
+  $("pwComp").value = get(pk("pwComp"), PW_COMP);
+  pwPaint("");
+}
+$("pwComp").addEventListener("input", () => put(pk("pwComp"), $("pwComp").value));
+$("pwFile").addEventListener("change", async e => { if (e.target.files[0]) await pwImport(e.target.files[0]); e.target.value = ""; });
+$("pwTpl").addEventListener("click", () => pwTemplate().catch(e => toast("Modèle impossible : " + e.message)));
+$("pwGo").addEventListener("click", pwNext);
+$("pwRef").addEventListener("click", pwRefresh);
+$("pwXls").addEventListener("click", pwExport);
+const pwTwice = (id, label, f) => $(id).addEventListener("click", e => { const b = e.target; if (b.dataset.ok) { delete b.dataset.ok; b.textContent = label; f(); } else { b.dataset.ok = "1"; b.textContent = "Toucher encore"; setTimeout(() => { delete b.dataset.ok; b.textContent = label; }, 4000); } });
+pwTwice("pwNew", "Nouveau passage", () => { pw.arts.forEach(a => a.done = false); pwSave(); pwPaint("Nouveau passage prêt. Les prix déjà trouvés gardent leur date."); });
+pwTwice("pwClear", "Effacer la liste", () => { pw = { arts: [] }; pwSave(); pwPaint("Liste effacée."); });
+pwLoad();
+/* montants d'une réponse web absents des sources : signalés */
+function unsourced(text, corpus){
+  const nums = s => [...s.matchAll(/(\d[\d ]*(?:[.,]\d+)?)\s*(?:dt|tnd|dinars?|د\.?ت)(?![a-zà-ÿ])/gi)].map(m => +m[1].replace(/ /g, "").replace(",", "."));
+  const have = new Set([...corpus.matchAll(/\d+(?:[.,]\d+)?/g)].map(m => +m[0].replace(",", ".")));
+  const miss = [...new Set(nums(text.replace(/[\u00a0\u202f]/g, " ")).filter(v => !have.has(v)))];
+  return miss.length ? "\n\n> Montants non vérifiés (absents des sources lues, ou calculés) : " + miss.slice(0, 10).map(v => String(v).replace(".", ",") + " Dt").join(", ") + "." : "";
+}
 setTimeout(runDue, 2500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(runDue, 1500); });
 
