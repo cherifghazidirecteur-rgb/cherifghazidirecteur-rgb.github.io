@@ -385,7 +385,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 31;
+const APPV = 32;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -1075,52 +1075,116 @@ function save(blob, name){
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
 }
+/* découpe une réponse en titres, textes, puces et tableaux */
+const plainMd = t => clean(String(t).replace(/<br\s*\/?>/gi, " ")).replace(/\[([^\]]*)\]\((https?:[^)\s]+)\)/g, "$1 ($2)").replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,;:!?]|$)/g, "$1$2");
+function blocksOf(text){
+  const out = []; let tb = null;
+  String(text || "").split(/\n/).forEach(raw => {
+    const l = raw.trim();
+    if (/^\|.*\|$/.test(l)) {
+      if (/^[|\s:-]+$/.test(l) && l.includes("-")) return;
+      if (!tb) { tb = { t: "table", rows: [] }; out.push(tb); }
+      tb.rows.push(l.slice(1, -1).split(/(?<!\\)\|/).map(x => plainMd(x.trim().replace(/\\\|/g, "|")))); return;
+    }
+    tb = null;
+    if (!l || /^(-{3,}|\*{3,}|_{3,}|```.*)$/.test(l)) return;
+    const h = l.match(/^#{1,6}\s+(.*)$/), li = l.match(/^[-*•]\s+(.*)$/);
+    if (h) out.push({ t: "h", x: plainMd(h[1]) });
+    else if (li) out.push({ t: "li", x: plainMd(li[1]) });
+    else out.push({ t: "p", x: plainMd(l.replace(/^>\s*/, "")) });
+  });
+  out.filter(b => b.t === "table").forEach(b => { const n = Math.max(...b.rows.map(r => r.length)); b.rows.forEach(r => { while (r.length < n) r.push(""); }); });
+  return out;
+}
+/* « 1 250,500 Dt » devient un nombre calculable ; les codes (001) et les dates restent du texte */
+function cellVal(s){
+  const m = String(s).match(/^([-+−]?)\s?(\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,](\d+))?\s?(%|dt|tnd|md|dinars?)?$/i);
+  if (!m || (/^0\d/.test(m[2])) || m[2].replace(/\D/g, "").length > 12) return { v: s };
+  const dec = (m[3] || "").length, u = m[4] || "", pc = u === "%";
+  let v = Number(m[2].replace(/\D/g, "") + (m[3] ? "." + m[3] : "")) * (/[-−]/.test(m[1]) ? -1 : 1);
+  if (pc) v = Number((v / 100).toFixed(dec + 2));
+  const base = (/[   ]/.test(m[2]) || u ? "#,##0" : "0") + (dec ? "." + "0".repeat(dec) : "");
+  return { v, f: pc ? "0" + (dec ? "." + "0".repeat(dec) : "") + "%" : u ? base + " \"" + u + "\"" : base, dec, pc };
+}
+async function exportXls(blocks, title, date, file){
+  const wb = await pwBook(), tables = blocks.filter(b => b.t === "table"), rest = blocks.filter(b => b.t !== "table");
+  wb.title = title;
+  const used = new Set();
+  let last = "";
+  const named = [];
+  blocks.forEach(b => { if (b.t === "h") last = b.x; if (b.t === "table") named.push([b, last]); });
+  named.forEach(([b, h], i) => {
+    let name = (h || "Tableau " + (i + 1)).replace(/[\\\/?*\[\]:]/g, " ").trim().slice(0, 28) || "Tableau";
+    while (used.has(name.toLowerCase())) name = name.slice(0, 25) + " " + (i + 1);
+    used.add(name.toLowerCase());
+    const ws = wb.addWorksheet(name), cells = b.rows.map(r => r.map(cellVal));
+    cells.forEach((r, n) => ws.addRow(r.map(c => n ? c.v : String(c.v))));
+    pwStyle(ws, b.rows[0].map((_, k) => Math.min(60, Math.max(11, ...b.rows.map(r => r[k].length + 3)))));
+    cells.forEach((r, n) => r.forEach((c, k) => { if (n && c.f) ws.getRow(n + 1).getCell(k + 1).numFmt = c.f; }));
+    /* ligne Total : formule SOMME seulement si elle retombe exactement sur la valeur écrite */
+    const t = cells.length - 1;
+    if (t > 2 && /^total/i.test(b.rows[t][0])) cells[t].forEach((c, k) => {
+      const part = cells.slice(1, t).map(r => r[k]);
+      if (!c.f || c.pc || !part.every(p => p.f)) return;
+      const sum = part.reduce((a, p) => a + p.v, 0);
+      if (Math.abs(sum - c.v) > 0.0005) { ws.getRow(t + 1).getCell(k + 1).note = "Somme des lignes : " + Number(sum.toFixed(3)) + ". Écart avec le total écrit."; return; }
+      const L = ws.getColumn(k + 1).letter;
+      ws.getRow(t + 1).getCell(k + 1).value = { formula: "SUM(" + L + "2:" + L + t + ")", result: c.v };
+    });
+    if (/^total/i.test(b.rows[t][0])) ws.getRow(t + 1).eachCell(c => c.font = { name: "Calibri", size: 11, bold: true });
+    else ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: cells.length, column: b.rows[0].length } };
+  });
+  if (rest.length) {
+    const ws = wb.addWorksheet(tables.length ? "Notes" : "Synthèse");
+    ws.addRow([title]); ws.addRow([date]);
+    rest.forEach(b => { const r = ws.addRow([(b.t === "li" ? "- " : "") + b.x]); if (b.t === "h") r.font = { bold: true }; });
+    ws.getColumn(1).width = 110;
+    ws.eachRow(row => row.eachCell(c => { c.font = { name: "Calibri", size: 11, bold: !!(row.font && row.font.bold) || row.number === 1 }; c.alignment = { wrapText: true, vertical: "top" }; }));
+  }
+  await pwXl(wb, file);
+}
+const TABLE_RULE = " Quand la demande appelle un tableau, une comparaison, une liste chiffrée ou un fichier : réponds avec un tableau Markdown clair, une donnée par colonne, l'unité dans le titre de colonne, une ligne Total seulement si elle est exacte. Ne dis jamais que tu ne peux pas créer de fichier : les boutons Excel, Word et PowerPoint sous la réponse le créent.";
 async function exportFile(kind, run, say){
   run = run || lastRun; say = say || (t => { $("exMsg").textContent = t; });
   if (!run || !run.final) { say("Lance d'abord l'équipe ou ouvre un dossier de l'historique."); return; }
-  const author = $("author").value.trim(), title = titleOf(run), secs = parseFinal(run.final), date = run.date || new Date().toLocaleString("fr-FR");
+  const author = $("author").value.trim(), title = titleOf(run), blocks = blocksOf(run.final), date = run.date || new Date().toLocaleString("fr-FR");
+  const base = (title.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 45) || "Synthese") + "_" + stamp();
   say("Préparation du fichier…");
   try {
     if (kind === "word") {
       const D = await lib("docx");
       const kids = [new D.Paragraph({ heading: D.HeadingLevel.TITLE, children: [new D.TextRun(title)] }),
                     new D.Paragraph({ children: [new D.TextRun({ text: date, color: "666666" })] })];
-      secs.forEach(sc => {
-        kids.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [new D.TextRun(sc.h)] }));
-        sc.lines.forEach(l => kids.push(new D.Paragraph({ bullet: sc.lines.length > 1 ? { level: 0 } : undefined, children: [new D.TextRun(l)] })));
+      blocks.forEach(b => {
+        if (b.t === "table") {
+          const w = Math.floor(9000 / b.rows[0].length);
+          kids.push(new D.Table({ width: { size: 9000, type: D.WidthType.DXA }, columnWidths: b.rows[0].map(() => w), rows: b.rows.map((r, n) => new D.TableRow({ tableHeader: !n, children: r.map(c => new D.TableCell({ width: { size: w, type: D.WidthType.DXA }, margins: { left: 80, right: 80 }, shading: n ? undefined : { fill: "1F3864" }, children: [new D.Paragraph({ children: [new D.TextRun({ text: c, bold: !n, color: n ? "000000" : "FFFFFF" })] })] })) })) }), new D.Paragraph(""));
+        } else if (b.t === "h") kids.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [new D.TextRun(b.x)] }));
+        else kids.push(new D.Paragraph({ bullet: b.t === "li" ? { level: 0 } : undefined, spacing: { after: 100 }, children: [new D.TextRun(b.x)] }));
       });
       const doc = new D.Document({ creator: author, lastModifiedBy: author, title, description: "",
         styles: { default: { document: { run: { font: "Calibri", size: 22 } } } }, sections: [{ children: kids }] });
-      save(await D.Packer.toBlob(doc), "Synthese_" + stamp() + ".docx");
+      save(await D.Packer.toBlob(doc), base + ".docx");
     } else if (kind === "ppt") {
       const P = await lib("pptx"), pp = new P();
       pp.layout = "LAYOUT_WIDE"; pp.author = author || " "; pp.company = " "; pp.title = title; pp.subject = " ";
       const s0 = pp.addSlide(); s0.background = { color: "1D2B3A" };
       s0.addText(title, { x: 0.7, y: 2.3, w: 11.9, h: 1.6, fontFace: "Calibri", fontSize: 34, bold: true, color: "FFFFFF", valign: "middle" });
       s0.addText(date + (author ? " · " + author : ""), { x: 0.7, y: 4.0, w: 11.9, h: 0.5, fontFace: "Calibri", fontSize: 16, color: "D8D4CC" });
-      secs.forEach(sc => {
-        const chunks = []; for (let i = 0; i < Math.max(sc.lines.length, 1); i += 7) chunks.push(sc.lines.slice(i, i + 7));
-        chunks.forEach((ch, k) => {
-          const sl = pp.addSlide(); sl.background = { color: "FFFFFF" };
-          sl.addText(sc.h + (chunks.length > 1 ? " (" + (k + 1) + "/" + chunks.length + ")" : ""), { x: 0.6, y: 0.4, w: 12.1, h: 0.8, fontFace: "Calibri", fontSize: 28, bold: true, color: "1D2B3A" });
-          sl.addShape(pp.ShapeType.rect, { x: 0.6, y: 1.2, w: 1.2, h: 0.07, fill: { color: "C8371E" }, line: { color: "C8371E" } });
-          if (ch.length) sl.addText(ch.map(l => ({ text: l, options: { bullet: true, breakLine: true } })), { x: 0.6, y: 1.5, w: 12.1, h: 5.5, fontFace: "Calibri", fontSize: 18, color: "222222", valign: "top", paraSpaceAfter: 8 });
-        });
+      const page = h => { const sl = pp.addSlide(); sl.background = { color: "FFFFFF" };
+        sl.addText(h, { x: 0.6, y: 0.4, w: 12.1, h: 0.8, fontFace: "Calibri", fontSize: 26, bold: true, color: "1D2B3A" });
+        sl.addShape(pp.ShapeType.rect, { x: 0.6, y: 1.2, w: 1.2, h: 0.07, fill: { color: "C8371E" }, line: { color: "C8371E" } }); return sl; };
+      let head = "Synthèse", lines = [];
+      const flush = () => { for (let i = 0; i < lines.length; i += 6) page(head + (i ? " (suite)" : "")).addText(lines.slice(i, i + 6).map(t => ({ text: t, options: { bullet: true, breakLine: true } })), { x: 0.6, y: 1.5, w: 12.1, h: 5.5, fontFace: "Calibri", fontSize: 18, color: "222222", valign: "top", paraSpaceAfter: 8 }); lines = []; };
+      blocks.forEach(b => {
+        if (b.t === "h") { flush(); head = b.x; }
+        else if (b.t === "table") { flush(); const body = b.rows.slice(1);
+          for (let i = 0; i < Math.max(1, body.length); i += 11) page(head + (i ? " (suite)" : "")).addTable([b.rows[0]].concat(body.slice(i, i + 11)).map((r, n) => r.map(c => ({ text: c, options: n ? {} : { bold: true, color: "FFFFFF", fill: { color: "1F3864" } } }))), { x: 0.6, y: 1.5, w: 12.1, fontFace: "Calibri", fontSize: 13, border: { type: "solid", pt: 0.5, color: "BFBFBF" } });
+        } else lines.push(b.x);
       });
-      save(await pp.write({ outputType: "blob" }), "Synthese_" + stamp() + ".pptx");
-    } else {
-      const X = await lib("xlsx"), rows = [["Rubrique", "Détail"]];
-      secs.forEach(sc => (sc.lines.length ? sc.lines : [""]).forEach((l, i) => rows.push([i ? "" : sc.h, l])));
-      const ws = X.utils.aoa_to_sheet([[title], [date], []].concat(rows));
-      ws["!cols"] = [{ wch: 34 }, { wch: 110 }];
-      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Synthèse");
-      wb.Props = { Title: title, Author: author, LastAuthor: author };
-      const Z = await lib("jszip"), zip = await Z.loadAsync(X.write(wb, { bookType: "xlsx", type: "array", Props: wb.Props }));
-      const app = zip.file("docProps/app.xml"), sty = zip.file("xl/styles.xml");
-      if (app) zip.file("docProps/app.xml", (await app.async("string")).replace(/<Application>[^<]*<\/Application>/, "<Application>Microsoft Excel</Application>"));
-      if (sty) zip.file("xl/styles.xml", (await sty.async("string")).replace(/<sz val="12"\/>/g, '<sz val="11"/>'));
-      save(await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Synthese_" + stamp() + ".xlsx");
-    }
+      flush();
+      save(await pp.write({ outputType: "blob" }), base + ".pptx");
+    } else await exportXls(blocks, title, date, base + ".xlsx");
     say("Fichier téléchargé : regarde dans tes Téléchargements.");
   } catch (e) { say("Export impossible : " + e.message); }
 }
@@ -1715,7 +1779,7 @@ async function answer(c){
     const hist = buildHistory(c, upto);
     const web = await addWeb(hist, wait);
     if (chatAbort.signal.aborted) throw Object.assign(new Error("arrêt demandé"), { stopped: true });
-    const r = cmode === "team" && prof !== "perso" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat() + langRule(), hist, md, wait, am);
+    const r = cmode === "team" && prof !== "perso" ? await chatTeam(hist, d, wait, md, am) : await chatStream(chatModel(), sysChat() + TABLE_RULE + langRule(), hist, md, wait, am);
     am.text = fixMarge(r.text); am.used = r.used;
     const cc = calcCheck(am.text); if (cc.fixes) { am.text = cc.text; am.calcFix = cc.fixes; }
     am.secs = secs(t0);
