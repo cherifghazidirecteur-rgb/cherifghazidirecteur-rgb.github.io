@@ -266,6 +266,14 @@ header h1{flex:1 0 auto;white-space:nowrap}
     <input type="file" id="pwFile">
     <label for="pwComp">Concurrents (une ligne : Nom = site)</label>
     <textarea id="pwComp" rows="5"></textarea>
+    <details open><summary><b>Relevé direct sur les sites (conseillé, sur PC)</b></summary>
+    <p class="hint">1. Affiche la barre de favoris (Ctrl + Maj + B). Glisse ce bouton dedans, une seule fois.</p>
+    <p><a id="pwBm" href="#" style="display:inline-block;padding:8px 14px;border:2px dashed #888;border-radius:8px;font-weight:600">Relever les prix</a> <button type="button" id="pwBmCopy">Copier le code</button></p>
+    <p class="hint">2. Ouvre un rayon chez un concurrent, puis clique ce favori. 3. Touche « Tout dérouler », puis « Copier le relevé ». 4. Colle ci-dessous.</p>
+    <textarea id="pwRel" rows="3" aria-label="Relevé copié" placeholder="Colle ici le relevé (Ctrl + V)"></textarea>
+    <button class="main" type="button" id="pwRelGo">Rapprocher ce relevé</button>
+    </details>
+    <p class="hint"><b>Recherche automatique (dépannage, résultats partiels)</b></p>
     <label for="pwN">Nombre d'articles par passage</label>
     <input type="number" id="pwN" value="50" min="1" max="600">
     <div class="check"><input type="checkbox" id="pwDeep"><label for="pwDeep" style="margin:0;font-weight:400">Recherche approfondie, site par site (jusqu'à 6 requêtes par article au lieu d'une)</label></div>
@@ -385,7 +393,7 @@ const zHeaders = () => ({ "Content-Type": "application/json", "Authorization": "
 const ROLES = ["mA","mC","mC2","mR","mP","mS"];
 const get = (k, d) => { try { const v = localStorage.getItem("eq_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem("eq_" + k, JSON.stringify(v)); } catch (e) {} };
-const APPV = 32;
+const APPV = 33;
 $("appv").textContent = APPV;
 if (get("ver", 0) < APPV) { ["mA","mC","mC2","mR","mP","mS"].forEach(k => put(k, "")); put("ver", APPV); }
 let models = get("models", []);
@@ -1158,7 +1166,7 @@ async function exportFile(kind, run, say){
       blocks.forEach(b => {
         if (b.t === "table") {
           const w = Math.floor(9000 / b.rows[0].length);
-          kids.push(new D.Table({ width: { size: 9000, type: D.WidthType.DXA }, columnWidths: b.rows[0].map(() => w), rows: b.rows.map((r, n) => new D.TableRow({ tableHeader: !n, children: r.map(c => new D.TableCell({ width: { size: w, type: D.WidthType.DXA }, margins: { left: 80, right: 80 }, shading: n ? undefined : { fill: "1F3864" }, children: [new D.Paragraph({ children: [new D.TextRun({ text: c, bold: !n, color: n ? "000000" : "FFFFFF" })] })] })) })) }), new D.Paragraph(""));
+          kids.push(new D.Table({ width: { size: 9000, type: D.WidthType.DXA }, columnWidths: b.rows[0].map(() => w), rows: b.rows.map((r, n) => new D.TableRow({ tableHeader: !n, children: r.map(c => new D.TableCell({ width: { size: w, type: D.WidthType.DXA }, margins: { left: 80, right: 80 }, shading: n ? undefined : { fill: "404040" }, children: [new D.Paragraph({ children: [new D.TextRun({ text: c, bold: !n, color: n ? "000000" : "FFFFFF" })] })] })) })) }), new D.Paragraph(""));
         } else if (b.t === "h") kids.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [new D.TextRun(b.x)] }));
         else kids.push(new D.Paragraph({ bullet: b.t === "li" ? { level: 0 } : undefined, spacing: { after: 100 }, children: [new D.TextRun(b.x)] }));
       });
@@ -1179,7 +1187,7 @@ async function exportFile(kind, run, say){
       blocks.forEach(b => {
         if (b.t === "h") { flush(); head = b.x; }
         else if (b.t === "table") { flush(); const body = b.rows.slice(1);
-          for (let i = 0; i < Math.max(1, body.length); i += 11) page(head + (i ? " (suite)" : "")).addTable([b.rows[0]].concat(body.slice(i, i + 11)).map((r, n) => r.map(c => ({ text: c, options: n ? {} : { bold: true, color: "FFFFFF", fill: { color: "1F3864" } } }))), { x: 0.6, y: 1.5, w: 12.1, fontFace: "Calibri", fontSize: 13, border: { type: "solid", pt: 0.5, color: "BFBFBF" } });
+          for (let i = 0; i < Math.max(1, body.length); i += 11) page(head + (i ? " (suite)" : "")).addTable([b.rows[0]].concat(body.slice(i, i + 11)).map((r, n) => r.map(c => ({ text: c, options: n ? {} : { bold: true, color: "FFFFFF", fill: { color: "404040" } } }))), { x: 0.6, y: 1.5, w: 12.1, fontFace: "Calibri", fontSize: 13, border: { type: "solid", pt: 0.5, color: "BFBFBF" } });
         } else lines.push(b.x);
       });
       flush();
@@ -1986,7 +1994,9 @@ $("vImp").addEventListener("click", () => {
 renderVeilles();
 /* ---------- veille prix par articles ---------- */
 const PW_COMP = "Carrefour = carrefour.tn\nGéant = geantdrive.tn\nBen Yaghlane = benyaghlane.tn\nMonoprix = monoprix.tn\nMG = mg.tn";
-const PW_BRANDS = "delice,vitalait,natilait,president,land or,landor,danone,yab,soignon,mamie nova,tunisie lait,lilas,jouda,warda,sicam,randa,saida,cristal,nestle,elle et vire,paysan breton,bridel,milkana,vache qui rit,kiri,galbani,jadida,goldina,said,sbz,mazraa,chahia,el mazraa";
+const PW_BRANDS = "top chef,foresti,oikos,tanwicha,campo,street co,tartare,odyssee,macar,candia,fondou,majeste,meriah,le fort,fromy,allouche,kaiser,paysan,entremont,grand or,delice,vitalait,natilait,president,land or,landor,danone,yab,soignon,mamie nova,tunisie lait,lilas,jouda,warda,sicam,randa,saida,cristal,nestle,elle et vire,paysan breton,bridel,milkana,vache qui rit,kiri,galbani,jadida,goldina,said,sbz,mazraa,chahia,el mazraa";
+const PW_KEY = "grec grecos proteine proteinee chantilly brasse boire etuve chef mascarpone ricotta rape slice slices portion portions".split(" ");
+const pwPack = (s, w) => /\bpack\b|\b\d+ ?pots?\b/.test(pwNorm(s)) || w.some(x => x.includes("x"));
 const PW_VAR = "fraise vanille chocolat banane peche abricot nature citron mangue coco caramel noisette pistache ananas cerise framboise myrtille pomme poire cafe moka praline light allege entier ecreme demi lactose bio sucre sale doux fume ail herbes poivre olive cumin harissa cheddar mozzarella emmental edam gouda".split(" ");
 const PW_ABBR = { yrt: "yaourt", yt: "yaourt", yaourth: "yaourt", yoghourt: "yaourt", arom: "aromatise", from: "fromage", frge: "fromage", frg: "fromage", nat: "nature", choco: "chocolat", van: "vanille", fr: "fraise", ecr: "ecreme" };
 const PW_STOP = /^(de|du|des|la|le|les|au|aux|a|en|et|d|l|avec|pot|paquet|pack|boite|bouteille|brique|sachet|barquette|pcs|pc|unite|tunisie|prix|g|gr|kg|ml|cl)$/;
@@ -2018,12 +2028,19 @@ function pwMatch(a, title){
   const mine = new Set(want.concat(bw)), extra = [...t].filter(w => PW_VAR.some(v => w === v || w === v + "s" || w === v + "e") && !pwHas(mine, w));
   const missing = want.filter(w => !found.includes(w));
   const w1 = pwWeights(a.w && /[a-z]/i.test(a.w) ? a.w : a.d), w2 = pwWeights(title);
+  /* type de produit ou conditionnement différent : ni identique ni similaire */
+  if (PW_KEY.some(k => mine.has(k) !== pwHas(t, k) && (mine.has(k) || t.has(k)))) return null;
+  if (pwPack(a.d, w1) !== pwPack(title, w2)) return null;
+  const hard = missing.filter(w => !PW_VAR.includes(w));
   if (!bw.length) return { st: "doubt", why: "marque inconnue dans la liste" };
   if (!w1.length) return { st: "doubt", why: "poids inconnu dans la liste" };
   if (!w2.length) return { st: "doubt", why: "poids absent du titre trouvé" };
   const sameW = w2.length === 1 && w2[0] === w1[0];
-  if (!sameW) return { st: "sim", why: "poids différent (" + w2.join(", ") + ")" };
-  if (extra.length) return { st: "sim", why: "variante différente (" + extra.join(", ") + ")" };
+  if (!sameW) {
+    const q = x => x.split("x").reduce((p, v) => p * parseFloat(v), 1), r = q(w2[0]) / q(w1[0]);
+    return w2.length === 1 && !extra.length && !missing.length && r >= 0.8 && r <= 1.25 ? { st: "sim", why: "poids différent (" + w2[0] + ")" } : null;
+  }
+  if (extra.length) return hard.length ? null : { st: "sim", why: "variante différente (" + extra.join(", ") + ")" };
   if (missing.length) return { st: "doubt", why: "mots absents du titre : " + missing.join(", ") };
   return { st: "ok", why: "" };
 }
@@ -2135,7 +2152,7 @@ function pwPaint(msg){
   $("pwInfo").textContent = s.n ? s.n + " articles · " + s.done + " cherchés · " + s.cov + " avec un prix identique · " + s.ok + " prix identiques, " + s.sim + " similaires, " + s.doubt + " à confirmer" : "Aucune liste importée.";
   if (msg !== undefined) $("pwMsg").textContent = msg;
   $("pwGo").textContent = pwRun ? "Arrêter" : "Chercher les articles suivants";
-  ["pwRef", "pwNew", "pwFile", "pwClear"].forEach(i => $(i).disabled = pwRun);
+  ["pwRef", "pwNew", "pwFile", "pwClear", "pwRelGo"].forEach(i => $(i).disabled = pwRun);
   $("pwMap").hidden = pwRun;
   if (pwRun) return;
   const box = $("pwDoubt"); box.innerHTML = "";
@@ -2166,8 +2183,8 @@ function pwDetect(sheets){
       const col = (...res) => { for (const re of res) { const k = h.findIndex(x => re.test(x)); if (k >= 0) return k; } return -1; };
       const d = col(/design|libell|intitule|description/, /^(nom )?(de l.)?(articles?|produits?)( biwai)?$/, /^(?!.*(code|ref|nb|nombre|famille|prix|n°|id\b)).*(article|produit)/);
       if (d < 0) continue;
-      const map = { d, c: col(/^code(?!.*barre)/, /code.?art|^ref|^article id|code/), b: col(/marque/), w: col(/poids|grammage|contenance|format/), p: col(/prix.*biwai|biwai.*prix/, /prix.*vente|^pv\b|^p\.?v/, /^prix(?!.*(carrefour|geant|yaghlane|monoprix|mg|similaire|achat))/) };
-      const score = rows.length - i + Object.values(map).filter(v => v >= 0).length * 1000;
+      const map = { d, c: col(/^code(?!.*barre)/, /code.?art|^ref|^article id|code/, /^n ?[°o]\.?$/), b: col(/marque/), w: col(/poids|grammage|contenance|format/), p: col(/prix.*biwai|biwai.*prix/, /prix.*vente|^pv\b|^p\.?v/, /^prix(?!.*(carrefour|geant|yaghlane|monoprix|mg|similaire|achat))/) };
+      const score = rows.length - i + Object.values(map).filter(v => v >= 0).length * 1000 + (h.some(x => /biwai.*prix|prix.*biwai/.test(x)) ? 100000 : 0);
       if (!best || score > best.score) best = { s, hi: i, map, score, sure: true };
       break;
     }
@@ -2186,6 +2203,7 @@ function pwApply(){
     const a = { c: txt(r, map.c), d: txt(r, map.d), b: txt(r, map.b), w: txt(r, map.w), p: null, r: {} };
     const v = +txt(r, map.p).replace(/[^\d.,-]/g, "").replace(",", "."); if (v > 0) a.p = Math.round(v * 1000) / 1000;
     const o = old.get(a.c + "|" + a.d); if (o) { a.r = o.r; a.done = o.done; a.no = o.no; }
+    pwComps().forEach(k => [["ok", "(?:prix )?"], ["sim", "prix similaire "]].forEach(([st, pre]) => { const re = new RegExp("^" + pre + pwH(k.n) + "( \\(dt\\))?$"), j = (s.rows[hi] || []).findIndex(h => re.test(pwH(h))); const x = j >= 0 ? +txt(r, j).replace(",", ".") : NaN; if (x > 0 && !a.r[k.n]) a.r[k.n] = { st, why: "repris du fichier importé", price: x, title: "", url: "", date: "fichier" }; }));
     return a;
   }).filter(a => a.d && /[a-zA-ZÀ-ÿ؀-ۿ]/.test(a.d));
   pw = { arts }; pwSave();
@@ -2225,7 +2243,7 @@ function pwStyle(ws, widths){
     c.font = { name: "Calibri", size: 11, bold: n === 1, color: { argb: n === 1 ? "FFFFFFFF" : "FF000000" } };
     c.alignment = { vertical: "top", wrapText: true };
     c.border = { top: { style: "thin", color: { argb: "FFBFBFBF" } }, left: { style: "thin", color: { argb: "FFBFBFBF" } }, bottom: { style: "thin", color: { argb: "FFBFBFBF" } }, right: { style: "thin", color: { argb: "FFBFBFBF" } } };
-    if (n === 1) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+    if (n === 1) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF404040" } };
   }));
 }
 const pwXl = async (wb, name) => save(new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name);
@@ -2245,7 +2263,7 @@ async function pwExport(){
     comps.forEach(k => head.push("Prix " + k.n + " (Dt)", "Écart " + k.n + " (Dt)", "Prix similaire " + k.n + " (Dt)"));
     head.push("Observation"); ws.addRow(head);
     pv.addRow(["Code article", "Désignation", "Concurrent", "Type", "Prix (Dt)", "Titre trouvé", "Lien", "Date de lecture"]);
-    const L = n => ws.getColumn(n).letter, red = "FFF4B6B6", green = "FFC6E0B4", fills = [];
+    const L = n => ws.getColumn(n).letter, red = "FFE57373", green = "FF81C784", fills = [];
     pw.arts.forEach((a, i) => {
       const n = i + 2, row = [a.c, a.d, pwBrand(a), a.w || pwWeights(a.d)[0] || "", a.p], obs = [];
       comps.forEach((k, j) => {
@@ -2254,7 +2272,7 @@ async function pwExport(){
         if (gap !== "" && Math.abs(gap) >= 0.0005) fills.push([n, col + 1, gap > 0 ? red : green]);
         if (c && c.st === "doubt") obs.push(k.n + " : à confirmer, " + pwFmt(c.price) + " Dt (" + c.why + ")");
         if (c && c.st === "sim") obs.push(k.n + " similaire : " + c.why);
-        if (c) pv.addRow([a.c, a.d, k.n, { ok: "Identique", sim: "Similaire", doubt: "À confirmer (non vérifié)" }[c.st], c.price, c.title, { text: c.url, hyperlink: c.url }, c.date]);
+        if (c) pv.addRow([a.c, a.d, k.n, { ok: "Identique", sim: "Similaire", doubt: "À confirmer (non vérifié)" }[c.st], c.price, c.title || "repris du fichier", c.url ? { text: c.url, hyperlink: c.url } : "", c.date]);
       });
       if (!a.done) obs.push("non cherché");
       row.push(obs.join(" | ")); ws.addRow(row);
@@ -2303,6 +2321,92 @@ const pwTwice = (id, label, f) => $(id).addEventListener("click", e => { const b
 pwTwice("pwNew", "Nouveau passage", () => { pw.arts.forEach(a => a.done = false); pwSave(); pwPaint("Nouveau passage prêt. Les prix déjà trouvés gardent leur date."); });
 pwTwice("pwClear", "Effacer la liste", () => { pw = { arts: [] }; pwSrc = null; pwMapUI(); pwSave(); pwPaint("Liste effacée."); });
 pwLoad();
+/* ---------- bouton « Relever les prix » : lit la page affichée chez un concurrent ---------- */
+function pwCollect(){
+  if (window.__rp) { window.__rp.box.style.display = "block"; return; }
+  var KEY = "releve_prix", acc = {}, run = false;
+  try { acc = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  var RE = /(\d{1,4})\s*(?:DT|TND)\s*(\d{3})(?!\d)|(\d{1,4}[.,]\d{3})\s*(?:DT\b|TND\b|د\.?\s?ت)|(?:TND|DT)\s*(\d{1,4}[.,]\d{3})(?!\d)/gi;
+  function prices(t){ var m, out = []; RE.lastIndex = 0; while ((m = RE.exec(t))) out.push(+(m[1] !== undefined ? m[1] + "." + m[2] : (m[3] || m[4]).replace(",", "."))); return out.filter(function(v){ return v > 0 && v < 2000; }); }
+  function links(e){ var s = {}; [e.matches("a[href]") ? e : null].concat([].slice.call(e.querySelectorAll("a[href]"))).forEach(function(a){ if (!a) return; var h = a.getAttribute("href"); if (h && h.charAt(0) !== "#" && !/^javascript:/i.test(h)) s[a.href.split("#")[0]] = 1; }); return Object.keys(s); }
+  function scan(){
+    var c = [].slice.call(document.querySelectorAll("div,li,article")).filter(function(e){
+      if (box.contains(e)) return false; var t = e.innerText || "";
+      return t.length < 350 && prices(t).length && prices(t).length < 4 && e.querySelector("img") && links(e).length === 1;
+    });
+    var set = new Set(c);
+    c.filter(function(e){ for (var p = e.parentElement; p; p = p.parentElement) if (set.has(p)) return false; return true; }).forEach(function(e){
+      var t = e.innerText, p = prices(t), name = t.replace(RE, " ").split(/\n+/).map(function(x){ return x.trim(); }).filter(function(x){ return /[0-9a-z\u00c0-\u00ff\u0600-\u06ff]/i.test(x) && !/^(\d+|dt|tnd|ajouter.*|acheter.*|voir.*|aper[cç]u.*|promo.*|nouveau|-\s?\d+\s?%.*|en stock|rupture.*)$/i.test(x); }).join(" ");
+      if (!/[a-zÀ-ÿ؀-ۿ]{3}/i.test(name)) { var im = e.querySelector("img"); name = (im && im.alt) || ""; }
+      if (name) acc[links(e)[0] + "|" + name] = { t: name.slice(0, 160), p: Math.min.apply(null, p), promo: p.length > 1 ? 1 : 0, u: links(e)[0] };
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(acc)); } catch (e) {}
+    show();
+  }
+  var box = document.createElement("div");
+  box.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#000;border:2px solid #333;border-radius:8px;padding:10px;font:14px Arial;width:250px;box-shadow:0 4px 16px #0005";
+  var info = document.createElement("div"); box.appendChild(info);
+  function show(m){ info.textContent = Object.keys(acc).length + " produits relevés sur ce site." + (m ? " " + m : ""); }
+  function btn(t, f){ var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.style.cssText = "margin:6px 6px 0 0;padding:6px 10px;border:1px solid #333;border-radius:5px;background:#eee;color:#000;cursor:pointer"; b.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); f(b); }; box.appendChild(b); return b; }
+  var auto = btn("Tout dérouler", async function(b){
+    if (run) { run = false; return; }
+    run = true; b.textContent = "Arrêter"; var idle = 0;
+    while (run && idle < 4) {
+      var n = Object.keys(acc).length, more = [].slice.call(document.querySelectorAll("button,a")).filter(function(e){ return !box.contains(e) && /produits suivants|voir plus|charger plus|afficher plus/i.test(e.innerText || ""); }).pop();
+      if (more) { more.scrollIntoView({ block: "center" }); more.click(); } else window.scrollBy(0, window.innerHeight * 2);
+      await new Promise(function(r){ setTimeout(r, 3000); });
+      scan(); idle = Object.keys(acc).length === n && window.innerHeight + window.scrollY >= document.body.scrollHeight - 50 ? idle + 1 : 0;
+    }
+    run = false; b.textContent = "Tout dérouler"; show("Terminé pour ce rayon.");
+  });
+  btn("Lire la page", scan);
+  btn("Copier le relevé", function(){
+    var txt = JSON.stringify({ releve: location.hostname, date: new Date().toLocaleDateString("fr-FR"), items: Object.keys(acc).map(function(k){ return acc[k]; }) });
+    var ok = function(){ show("Copié. Colle-le dans Ghazi Cherif IA."); };
+    var ko = function(){ var a = document.createElement("textarea"); a.value = txt; a.style.cssText = "width:100%;height:70px"; box.appendChild(a); a.select(); show("Copie le texte ci-dessous (Ctrl+C)."); };
+    navigator.clipboard ? navigator.clipboard.writeText(txt).then(ok, ko) : ko();
+  });
+  btn("Vider", function(){ acc = {}; try { localStorage.removeItem(KEY); } catch (e) {} show(); });
+  btn("Fermer", function(){ run = false; box.style.display = "none"; });
+  document.body.appendChild(box); window.__rp = { box: box };
+  scan();
+}
+const pwBmUrl = () => "javascript:" + encodeURIComponent("(" + pwCollect.toString() + ")()");
+function pwReleve(text){
+  let j; try { j = JSON.parse(String(text).trim()); if (!Array.isArray(j.items)) throw 0; } catch (e) { return pwPaint("Relevé illisible : touche « Copier le relevé » puis colle tout le texte."); }
+  if (!pw.arts.length) return pwPaint("Importe d'abord ta liste d'articles.");
+  const host = String(j.releve || ""), k = pwComps().find(c => host === c.d || host.endsWith("." + c.d));
+  if (!k) return pwPaint("Site « " + host + " » absent de la liste des concurrents. Ajoute la ligne Nom = " + host.replace(/^www\./, "") + ".");
+  const items = j.items.filter(x => x && x.t && +x.p > 0).map(x => ({ t: String(x.t).replace(/\b(\d+)\s*(?:pots?|bouteilles|briques|sachets|unit[ée]s)\s*(?:de|x)\s*(?=\d)/i, (m, n) => +n > 1 ? n + "x" : ""), p: +x.p, promo: x.promo, u: /^https?:/.test(x.u) ? x.u : "" }));
+  items.forEach(x => x.n = " " + pwNorm(x.t) + " ");
+  let n = 0, s = { ok: 0, sim: 0, doubt: 0 };
+  pw.arts.forEach(a => {
+    const brand = pwNorm(pwBrand(a)).split(" ")[0], cand = [];
+    items.forEach(x => {
+      if (brand && !x.n.includes(brand)) return;
+      if ((a.no || []).includes(x.u)) return;
+      const m = pwMatch(a, x.t); if (!m) return;
+      if (!brand && (m.st !== "doubt" || !pwWords(a.d).every(w => pwHas(new Set(pwWords(x.t)), w)))) return;
+      const score = pwWords(a.d).filter(w => pwHas(new Set(pwWords(x.t)), w)).length * 2 - pwWords(x.t).length / 10;
+      cand.push({ m, x, score });
+    });
+    if (!cand.length) return;
+    cand.sort((p, q) => pwRank[q.m.st] - pwRank[p.m.st] || q.score - p.score);
+    const { m, x } = cand[0], c = { st: m.st, why: m.why, price: x.p, title: x.t.slice(0, 140), url: x.u, date: j.date || new Date().toLocaleDateString("fr-FR") };
+    const other = [...new Set(cand.filter(y => y.m.st === "ok" && Math.abs(y.x.p - x.p) > 0.0005).map(y => pwFmt(y.x.p)))];
+    if (c.st === "ok" && other.length) { c.st = "doubt"; c.why = "plusieurs produits identiques à des prix différents : " + [pwFmt(x.p)].concat(other).slice(0, 4).join(" / "); }
+    if (x.promo) c.why = (c.why ? c.why + " ; " : "") + "prix promo";
+    const old = a.r[k.n];
+    if (old && old.st === "ok" && c.st !== "ok") return;
+    a.r[k.n] = c; n++; s[c.st]++;
+  });
+  pwSave(); $("pwRel").value = "";
+  pwPaint(k.n + " : " + items.length + " produits lus, " + n + " articles rapprochés (" + s.ok + " identiques, " + s.sim + " similaires, " + s.doubt + " à confirmer).");
+}
+$("pwBm").href = pwBmUrl();
+$("pwBm").addEventListener("click", e => { e.preventDefault(); toast("Glisse ce bouton dans la barre de favoris."); });
+$("pwBmCopy").addEventListener("click", async () => toast((await copyText(pwBmUrl())) ? "Code copié : colle-le dans l'adresse d'un nouveau favori." : "Copie impossible."));
+$("pwRelGo").addEventListener("click", () => pwReleve($("pwRel").value));
 /* montants d'une réponse web absents des sources : signalés */
 function unsourced(text, corpus){
   const nums = s => [...s.matchAll(/(\d[\d ]*(?:[.,]\d+)?)\s*(?:dt|tnd|dinars?|د\.?ت)(?![a-zà-ÿ])/gi)].map(m => +m[1].replace(/ /g, "").replace(",", "."));
