@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bouclier – Vérifier un lien ou un message</title>
+<meta name="description" content="Collez un SMS, un message WhatsApp ou un lien suspect : Bouclier vous dit en une seconde s'il s'agit d'une arnaque. Analyse sur votre ordinateur.">
+<meta name="theme-color" content="#1B4332">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --green:#1B4332; --mid:#2D6A4F; --soft:#E6F1EB; --gold:#C9A84C; --golddeep:#7A5C0E; --goldsoft:#FBF4E1; --red:#B3261E; --redsoft:#FDECEA; --amber:#8A5300; --ambersoft:#FFF1D6; --ink:#17201B; --muted:#59625D; --line:#E1E6E3; --bg:#F4F6F5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  header { background:var(--green); color:#fff; padding:22px 20px 26px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .brand h1 { margin:0; font-size:1.7rem; }
+  .brand p { margin:0; color:var(--gold); }
+  .install { margin-left:auto; background:var(--gold); color:var(--green); border:0; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer; display:none; }
+  main { padding:18px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px; }
+  textarea { width:100%; min-height:150px; border:1.5px solid var(--line); border-radius:16px; padding:14px; font:inherit; font-size:1rem; resize:vertical; outline:none; }
+  textarea:focus { border-color:var(--green); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 12px; font:inherit; cursor:pointer; color:var(--ink); }
+  .chip:hover { background:var(--soft); }
+  .primary { width:100%; margin-top:14px; background:var(--green); color:#fff; border:0; border-radius:16px; padding:15px; font-size:1.05rem; font-weight:700; cursor:pointer; }
+  .primary:disabled { opacity:.45; cursor:default; }
+  .verdict { border-width:2px; display:none; }
+  .verdict h2 { margin:0; font-size:1.5rem; }
+  .bar { height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin:12px 0; }
+  .bar > div { height:100%; border-radius:99px; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  ul { padding-left:20px; margin:6px 0; }
+  li { margin:4px 0; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .locked { background:var(--goldsoft); color:var(--golddeep); border-radius:14px; padding:12px 14px; font-weight:600; margin-top:8px; }
+  .promo { background:linear-gradient(135deg,var(--green),var(--mid)); color:#fff; border:0; }
+  .promo h2 { margin:0 0 6px; font-size:1.2rem; }
+  .promo p { color:#CFE0D6; margin:0 0 12px; }
+  .gold { display:inline-block; background:var(--gold); color:var(--green); border-radius:14px; padding:12px 18px; font-weight:700; text-decoration:none; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:0 20px 30px; }
+  footer a { color:var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <img src="icon-192.png" width="52" height="52" alt="" style="border-radius:14px">
+    <div>
+      <h1>Bouclier</h1>
+      <p>Vérifiez avant de cliquer</p>
+    </div>
+    <button class="install" id="install">Installer sur ce PC</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="card">
+    <textarea id="input" placeholder="Collez ici le SMS, le message WhatsApp, l'e-mail ou le lien reçu…" aria-label="Message ou lien à vérifier"></textarea>
+    <div class="row">
+      <button class="chip" id="paste">Coller</button>
+      <button class="chip" id="example">Voir un exemple</button>
+      <button class="chip" id="clear">Effacer</button>
+    </div>
+    <button class="primary" id="analyze" disabled>Analyser</button>
+    <p class="muted" style="margin:10px 2px 0">L'analyse se fait dans votre navigateur. Le texte n'est envoyé nulle part.</p>
+  </div>
+
+  <div class="card verdict" id="verdict" aria-live="polite"></div>
+
+  <div class="card promo">
+    <h2>Protégez aussi votre téléphone</h2>
+    <p>Sur Android, Bouclier analyse vos applications, repère les photos en double et vérifie un message en le partageant depuis WhatsApp, sans copier-coller.</p>
+    <a class="gold" href="https://play.google.com/store/apps/details?id=tn.bouclier" target="_blank" rel="noopener">Bouclier sur Google Play</a>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Les 3 réflexes anti-arnaque</h3>
+    <ul>
+      <li>Aucune banque, aucune poste ne vous demande un code reçu par SMS.</li>
+      <li>Un message pressant (« sous 24 h », « compte bloqué ») est un signal d'alerte.</li>
+      <li>Ne payez jamais des « frais de livraison » depuis un lien reçu.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  Bouclier n'est pas un antivirus. Ses analyses sont des indications et ne garantissent pas qu'un contenu est sûr.<br>
+  <a href="confidentialite.html">Politique de confidentialité</a> · Cherif Apps
+</footer>
+<script src="analyzer.js"></script>
+<script>
+  const FREE_SIGNALS = 2;
+  const colors = { SAFE: ["#2D6A4F", "#E6F1EB"], WATCH: ["#8A5300", "#FFF1D6"], DANGER: ["#B3261E", "#FDECEA"] };
+  const $ = id => document.getElementById(id);
+  const input = $("input"), analyzeBtn = $("analyze"), box = $("verdict");
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function refresh() { analyzeBtn.disabled = !input.value.trim(); }
+  input.addEventListener("input", () => { refresh(); box.style.display = "none"; });
+  $("example").onclick = () => { input.value = BouclierAnalyzer.EXAMPLE; refresh(); box.style.display = "none"; };
+  $("clear").onclick = () => { input.value = ""; refresh(); box.style.display = "none"; input.focus(); };
+  $("paste").onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { input.value = t; refresh(); box.style.display = "none"; } }
+    catch (e) { input.focus(); alertless("Collez avec Ctrl + V dans la zone de texte."); }
+  };
+  function alertless(msg) { box.style.display = "block"; box.style.borderColor = "#E1E6E3"; box.innerHTML = '<p class="muted" style="margin:0">' + esc(msg) + "</p>"; }
+  analyzeBtn.onclick = () => {
+    const v = BouclierAnalyzer.analyze(input.value);
+    const [c] = colors[v.level];
+    const visible = v.signals.slice(0, FREE_SIGNALS);
+    const hidden = v.signals.length - visible.length;
+    box.style.display = "block";
+    box.style.borderColor = c;
+    box.innerHTML =
+      '<h2 style="color:' + c + '">' + esc(v.title) + "</h2>" +
+      '<div class="muted">Niveau de risque : ' + v.score + " / 100</div>" +
+      '<div class="bar"><div style="width:' + v.score + "%;background:" + c + '"></div></div>' +
+      "<p>" + esc(v.explanation) + "</p>" +
+      (v.signals.length ? "<h3>Signaux détectés (" + v.signals.length + ")</h3><ul>" + visible.map(s => "<li>" + esc(s) + "</li>").join("") + "</ul>" : "") +
+      (hidden > 0 ? '<div class="locked">🔒 ' + (hidden === 1 ? "1 autre signal" : hidden + " autres signaux") + " : détail complet dans Bouclier Premium sur Android</div>" : "") +
+      (v.actions.length ? "<h3>Que faire ?</h3><ul>" + v.actions.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : "");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !analyzeBtn.disabled) analyzeBtn.click(); });
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("install").style.display = "inline-block"; });
+  $("install").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").style.display = "none"; };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
