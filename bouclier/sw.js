@@ -1,11 +1,11 @@
-const CACHE = "bouclier-web-v2";
-const FILES = ["./", "./index.html", "./analyzer.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./confidentialite.html"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+// Ancienne adresse : on vide le cache et on renvoie vers TursPro.
+self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
-self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => !k.startsWith("turspro")).map(k => caches.delete(k)));
+    await self.registration.unregister();
+    const list = await self.clients.matchAll({ type: "window" });
+    list.forEach(c => c.navigate("../turspro/"));
+  })());
 });

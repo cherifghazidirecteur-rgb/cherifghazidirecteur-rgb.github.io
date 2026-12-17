@@ -9,7 +9,7 @@
   const payment = ["carte bancaire","numéro de carte","mot de passe","code secret","code otp","otp","code reçu","virement","paiement","payez","payer","frais","recharge","wallet","d17","flouci","e-dinar","بطاقة","كلمة السر","رمز","تحويل","الدفع","ادفع"];
   const impersonation = ["banque","bank","poste","rapid-poste","rapid poste","colis","livraison","douane","orange","ooredoo","tunisie telecom","steg","sonede","cnss","cnam","attijari","biat","amen bank","stb","bna","aramex","dhl","jumia","facebook","whatsapp","netflix","paypal","البنك","البريد","طرد","الديوانة"];
 
-  function analyze(input) {
+  function analyze(input, isPhishingHost) {
     const text = (input || "").trim();
     if (!text) return { level: "SAFE", score: 0, title: "Aucun contenu", explanation: "Collez un lien ou un message à analyser.", actions: [], signals: [] };
     const lower = text.toLowerCase();
@@ -22,6 +22,7 @@
       try {
         const u = new URL(normalized);
         const host = (u.hostname || "").toLowerCase().replace(/^www\./, "");
+        if (host && typeof isPhishingHost === "function" && isPhishingHost(host)) { score += 70; signals.unshift("Site signalé comme frauduleux par les listes de sécurité"); }
         if (/^http:\/\//i.test(raw)) { score += 12; signals.push("Lien non sécurisé (sans HTTPS)"); }
         if (!host) { score += 18; signals.push("Adresse du site impossible à vérifier"); }
         if (shorteners.has(host)) { score += 18; signals.push("Lien raccourci qui cache la vraie destination"); }
@@ -47,6 +48,6 @@
     return { level, score, title: "Aucun signal d'arnaque", explanation: "Aucun signal d'arnaque n'a été trouvé. Restez prudent : aucune analyse ne garantit qu'un contenu est sûr.", actions: ["Ne partagez jamais vos codes", "En cas de doute, demandez à un proche"], signals: distinct };
   }
   const EXAMPLE = "Rapid-Poste : votre colis est bloqué à la douane. Payez 2,500 DT de frais ici sous 24h : http://bit.ly/colis-tn-livraison";
-  global.BouclierAnalyzer = { analyze, EXAMPLE };
+  global.TursProAnalyzer = { analyze, EXAMPLE };
   if (typeof module !== "undefined") module.exports = { analyze, EXAMPLE };
 })(typeof window !== "undefined" ? window : globalThis);

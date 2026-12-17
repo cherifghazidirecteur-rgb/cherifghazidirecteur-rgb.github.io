@@ -1,6 +1,6 @@
 {
-  "name": "Bouclier – Vérifier un lien ou un message",
-  "short_name": "Bouclier",
+  "name": "TursPro – Vérifier un lien ou un message",
+  "short_name": "TursPro",
   "description": "Repérez les arnaques par SMS, WhatsApp et e-mail. Analyse sur votre ordinateur, rien n'est envoyé.",
   "lang": "fr",
   "start_url": "./",

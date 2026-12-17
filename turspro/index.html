@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TursPro – Vérifier un lien ou un message</title>
+<meta name="description" content="Collez un SMS, un message WhatsApp ou un lien suspect : TursPro vous dit en une seconde s'il s'agit d'une arnaque. Analyse sur votre ordinateur.">
+<meta name="theme-color" content="#0A6F79">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --green:#0A6F79; --mid:#0F9AA6; --soft:#E7F4F5; --navy:#0E3B4F; --sand:#F6EFE2; --gold:#D2603A; --golddeep:#A8441F; --goldsoft:#F7E9E5; --red:#C0392B; --redsoft:#FBEAE8; --amber:#8A5F00; --ambersoft:#FFF4DC; --ink:#1D2B33; --muted:#667781; --line:#E3E8EA; --bg:#F6F9F9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  header { background-color:var(--green); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M22 4l4 8 8-4-4 8 8 4-8 4 4 8-8-4-4 8-4-8-8 4 4-8-8-4 8-4-4-8 8 4z'/%3E%3C/g%3E%3C/svg%3E"); color:#fff; padding:22px 20px 26px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .brand h1 { margin:0; font-size:1.7rem; }
+  .brand p { margin:0; color:var(--sand); }
+  .install { margin-left:auto; background:var(--gold); color:#fff; border:0; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer; display:none; }
+  main { padding:18px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px; }
+  textarea { width:100%; min-height:150px; border:1.5px solid var(--line); border-radius:16px; padding:14px; font:inherit; font-size:1rem; resize:vertical; outline:none; }
+  textarea:focus { border-color:var(--green); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 12px; font:inherit; cursor:pointer; color:var(--ink); }
+  .chip:hover { background:var(--soft); }
+  .primary { width:100%; margin-top:14px; background:var(--green); color:#fff; border:0; border-radius:16px; padding:15px; font-size:1.05rem; font-weight:700; cursor:pointer; }
+  .primary:disabled { opacity:.45; cursor:default; }
+  .verdict { border-width:2px; display:none; }
+  .verdict h2 { margin:0; font-size:1.5rem; }
+  .bar { height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin:12px 0; }
+  .bar > div { height:100%; border-radius:99px; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  ul { padding-left:20px; margin:6px 0; }
+  li { margin:4px 0; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .locked { background:var(--goldsoft); color:var(--golddeep); border-radius:14px; padding:12px 14px; font-weight:600; margin-top:8px; }
+  .promo { background:linear-gradient(135deg,var(--navy),var(--green) 55%,var(--mid)); color:#fff; border:0; }
+  .promo h2 { margin:0 0 6px; font-size:1.2rem; }
+  .promo p { color:#CFE9EB; margin:0 0 12px; }
+  .gold { display:inline-block; background:var(--gold); color:#fff; border-radius:14px; padding:12px 18px; font-weight:700; text-decoration:none; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:0 20px 30px; }
+  footer a { color:var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <img src="icon-192.png" width="52" height="52" alt="" style="border-radius:14px">
+    <div>
+      <h1>TursPro</h1>
+      <p>Vérifiez avant de cliquer</p>
+    </div>
+    <button class="install" id="install">Installer sur ce PC</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="card">
+    <textarea id="input" placeholder="Collez ici le SMS, le message WhatsApp, l'e-mail ou le lien reçu…" aria-label="Message ou lien à vérifier"></textarea>
+    <div class="row">
+      <button class="chip" id="paste">Coller</button>
+      <button class="chip" id="example">Voir un exemple</button>
+      <button class="chip" id="clear">Effacer</button>
+    </div>
+    <button class="primary" id="analyze" disabled>Analyser</button>
+    <p class="muted" style="margin:10px 2px 0">L'analyse se fait dans votre navigateur. Le texte n'est envoyé nulle part.</p>
+  </div>
+
+  <div class="card verdict" id="verdict" aria-live="polite"></div>
+
+  <div class="card promo">
+    <h2>TursPro pour Windows</h2>
+    <p>Nettoyage, programmes au démarrage, mode performances et pilotage de Microsoft Defender : un PC plus rapide et mieux protégé, en quelques clics.</p>
+    <a class="gold" href="TursPro.exe" download>Télécharger pour Windows</a>
+    <p class="muted" style="font-size:13px;margin-top:10px">Windows 10 et 11. Au premier lancement, si Windows affiche « Windows a protégé votre ordinateur », cliquez sur « Informations complémentaires » puis « Exécuter quand même ».</p>
+  </div>
+
+  <div class="card promo">
+    <h2>Protégez aussi votre téléphone</h2>
+    <p>Sur Android, TursPro analyse vos applications, repère les photos en double et vérifie un message en le partageant depuis WhatsApp, sans copier-coller.</p>
+    <span class="gold" style="opacity:.85;cursor:default">Bientôt sur Google Play</span>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Les 3 réflexes anti-arnaque</h3>
+    <ul>
+      <li>Aucune banque, aucune poste ne vous demande un code reçu par SMS.</li>
+      <li>Un message pressant (« sous 24 h », « compte bloqué ») est un signal d'alerte.</li>
+      <li>Ne payez jamais des « frais de livraison » depuis un lien reçu.</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  TursPro n'est pas un antivirus. Ses analyses sont des indications et ne garantissent pas qu'un contenu est sûr.<br>
+  <a href="confidentialite.html">Politique de confidentialité</a> · Cherif Apps
+</footer>
+<script src="analyzer.js"></script>
+<script>
+  const FREE_SIGNALS = 2;
+  const colors = { SAFE: ["#1A8A52", "#E3F3EA"], WATCH: ["#8A5F00", "#FFF4DC"], DANGER: ["#C0392B", "#FBEAE8"] };
+  const $ = id => document.getElementById(id);
+  const input = $("input"), analyzeBtn = $("analyze"), box = $("verdict");
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function refresh() { analyzeBtn.disabled = !input.value.trim(); }
+  input.addEventListener("input", () => { refresh(); box.style.display = "none"; });
+  $("example").onclick = () => { input.value = TursProAnalyzer.EXAMPLE; refresh(); box.style.display = "none"; };
+  $("clear").onclick = () => { input.value = ""; refresh(); box.style.display = "none"; input.focus(); };
+  $("paste").onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { input.value = t; refresh(); box.style.display = "none"; } }
+    catch (e) { input.focus(); alertless("Collez avec Ctrl + V dans la zone de texte."); }
+  };
+  function alertless(msg) { box.style.display = "block"; box.style.borderColor = "#E1E6E3"; box.innerHTML = '<p class="muted" style="margin:0">' + esc(msg) + "</p>"; }
+  // Listes de menaces mises à jour chaque jour (préfixes SHA-256, recherche locale : rien n'est envoyé).
+  const SHARED = new Set(["github.io","blogspot.com","firebaseapp.com","web.app","netlify.app","vercel.app","pages.dev","herokuapp.com","wixsite.com","weebly.com","glitch.me","azurewebsites.net","cloudfront.net","googleusercontent.com","sites.google.com","000webhostapp.com","wordpress.com","ngrok.io","ngrok-free.app","workers.dev","r2.dev","appspot.com","translate.goog","duckdns.org","square.site","godaddysites.com","webflow.io","framer.app","gitbook.io","notion.site","carrd.co","repl.co"]);
+  let sitesBin = null;
+  async function loadSites() {
+    if (sitesBin) return sitesBin;
+    const r = await fetch("menaces/v1/sites.bin", { cache: "no-cache" });
+    if (!r.ok) throw new Error("liste indisponible");
+    sitesBin = new Uint8Array(await r.arrayBuffer());
+    return sitesBin;
+  }
+  async function listed(domain, bin) {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(domain)));
+    let lo = 0, hi = bin.length / 5 - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1; let c = 0;
+      for (let k = 0; k < 5 && c === 0; k++) c = bin[mid * 5 + k] - d[k];
+      if (c < 0) lo = mid + 1; else if (c > 0) hi = mid - 1; else return true;
+    }
+    return false;
+  }
+  async function flaggedHosts(text) {
+    const out = new Set();
+    const hosts = new Set((text.toLowerCase().match(/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}/g) || []).map(h => h.replace(/^www\./, "")));
+    if (!hosts.size) return out;
+    let bin;
+    try { bin = await loadSites(); } catch (e) { return out; }
+    for (const h of hosts) {
+      let cur = h;
+      while (cur.includes(".")) {
+        if (await listed(cur, bin)) { out.add(h); break; }
+        cur = cur.slice(cur.indexOf(".") + 1);
+        if (!cur.includes(".") || SHARED.has(cur)) break;
+      }
+    }
+    return out;
+  }
+  analyzeBtn.onclick = async () => {
+    analyzeBtn.disabled = true;
+    const flagged = await flaggedHosts(input.value);
+    refresh();
+    const v = TursProAnalyzer.analyze(input.value, h => flagged.has(h));
+    const [c] = colors[v.level];
+    const visible = v.signals.slice(0, FREE_SIGNALS);
+    const hidden = v.signals.length - visible.length;
+    box.style.display = "block";
+    box.style.borderColor = c;
+    box.innerHTML =
+      '<h2 style="color:' + c + '">' + esc(v.title) + "</h2>" +
+      '<div class="muted">Niveau de risque : ' + v.score + " / 100</div>" +
+      '<div class="bar"><div style="width:' + v.score + "%;background:" + c + '"></div></div>' +
+      "<p>" + esc(v.explanation) + "</p>" +
+      (v.signals.length ? "<h3>Signaux détectés (" + v.signals.length + ")</h3><ul>" + visible.map(s => "<li>" + esc(s) + "</li>").join("") + "</ul>" : "") +
+      (hidden > 0 ? '<div class="locked">🔒 ' + (hidden === 1 ? "1 autre signal" : hidden + " autres signaux") + " : détail complet dans TursPro Premium sur Android</div>" : "") +
+      (v.actions.length ? "<h3>Que faire ?</h3><ul>" + v.actions.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : "");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !analyzeBtn.disabled) analyzeBtn.click(); });
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("install").style.display = "inline-block"; });
+  $("install").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").style.display = "none"; };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
