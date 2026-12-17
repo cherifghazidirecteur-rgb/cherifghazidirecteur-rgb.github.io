@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bouclier – Vérifier un lien ou un message</title>
 <meta name="description" content="Collez un SMS, un message WhatsApp ou un lien suspect : Bouclier vous dit en une seconde s'il s'agit d'une arnaque. Analyse sur votre ordinateur.">
-<meta name="theme-color" content="#1B4332">
+<meta name="theme-color" content="#0A6F79">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
-  :root { --green:#1B4332; --mid:#2D6A4F; --soft:#E6F1EB; --gold:#C9A84C; --golddeep:#7A5C0E; --goldsoft:#FBF4E1; --red:#B3261E; --redsoft:#FDECEA; --amber:#8A5300; --ambersoft:#FFF1D6; --ink:#17201B; --muted:#59625D; --line:#E1E6E3; --bg:#F4F6F5; }
+  :root { --green:#0A6F79; --mid:#0F9AA6; --soft:#E7F4F5; --navy:#0E3B4F; --sand:#F6EFE2; --gold:#D2603A; --golddeep:#A8441F; --goldsoft:#F7E9E5; --red:#C0392B; --redsoft:#FBEAE8; --amber:#8A5F00; --ambersoft:#FFF4DC; --ink:#1D2B33; --muted:#667781; --line:#E3E8EA; --bg:#F6F9F9; }
   * { box-sizing: border-box; }
   body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-  header { background:var(--green); color:#fff; padding:22px 20px 26px; }
+  header { background-color:var(--green); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M22 4l4 8 8-4-4 8 8 4-8 4 4 8-8-4-4 8-4-8-8 4 4-8-8-4 8-4-4-8 8 4z'/%3E%3C/g%3E%3C/svg%3E"); color:#fff; padding:22px 20px 26px; }
   .wrap { max-width:760px; margin:0 auto; }
   .brand { display:flex; align-items:center; gap:14px; }
   .brand h1 { margin:0; font-size:1.7rem; }
-  .brand p { margin:0; color:var(--gold); }
-  .install { margin-left:auto; background:var(--gold); color:var(--green); border:0; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer; display:none; }
+  .brand p { margin:0; color:var(--sand); }
+  .install { margin-left:auto; background:var(--gold); color:#fff; border:0; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer; display:none; }
   main { padding:18px 16px 40px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px; }
   textarea { width:100%; min-height:150px; border:1.5px solid var(--line); border-radius:16px; padding:14px; font:inherit; font-size:1rem; resize:vertical; outline:none; }
@@ -36,10 +36,10 @@
   li { margin:4px 0; }
   h3 { font-size:1rem; margin:16px 0 4px; }
   .locked { background:var(--goldsoft); color:var(--golddeep); border-radius:14px; padding:12px 14px; font-weight:600; margin-top:8px; }
-  .promo { background:linear-gradient(135deg,var(--green),var(--mid)); color:#fff; border:0; }
+  .promo { background:linear-gradient(135deg,var(--navy),var(--green) 55%,var(--mid)); color:#fff; border:0; }
   .promo h2 { margin:0 0 6px; font-size:1.2rem; }
-  .promo p { color:#CFE0D6; margin:0 0 12px; }
-  .gold { display:inline-block; background:var(--gold); color:var(--green); border-radius:14px; padding:12px 18px; font-weight:700; text-decoration:none; }
+  .promo p { color:#CFE9EB; margin:0 0 12px; }
+  .gold { display:inline-block; background:var(--gold); color:#fff; border-radius:14px; padding:12px 18px; font-weight:700; text-decoration:none; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:0 20px 30px; }
   footer a { color:var(--green); }
 </style>
@@ -91,7 +91,7 @@
 <script src="analyzer.js"></script>
 <script>
   const FREE_SIGNALS = 2;
-  const colors = { SAFE: ["#2D6A4F", "#E6F1EB"], WATCH: ["#8A5300", "#FFF1D6"], DANGER: ["#B3261E", "#FDECEA"] };
+  const colors = { SAFE: ["#1A8A52", "#E3F3EA"], WATCH: ["#8A5F00", "#FFF4DC"], DANGER: ["#C0392B", "#FBEAE8"] };
   const $ = id => document.getElementById(id);
   const input = $("input"), analyzeBtn = $("analyze"), box = $("verdict");
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
