@@ -1,0 +1,23 @@
+{
+ "format": 1,
+ "version": 202612171832,
+ "date": "2026-12-17",
+ "spywareFamilies": 149,
+ "spywareIndicators": 1092,
+ "phishingSites": 393233,
+ "prefixBytes": 5,
+ "appsSha256": "3672cfb6605aab045f35279b956b574359b8271d26eb7560241facb981e40361",
+ "sitesSha256": "07dfec945d58bee0bc0bede3c8b2cc203ac4d4bc4cccc3393646fb00e46ae370",
+ "sources": [
+  {
+   "name": "Echap \u2013 stalkerware-indicators",
+   "license": "CC BY 4.0",
+   "url": "https://github.com/AssoEchap/stalkerware-indicators"
+  },
+  {
+   "name": "Phishing Database",
+   "license": "MIT",
+   "url": "https://github.com/Phishing-Database/Phishing.Database"
+  }
+ ]
+}
