@@ -1,0 +1,18 @@
+name: CarthagePro – base active
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  consulter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lire la base
+        run: |
+          for t in jobs profiles; do
+            curl -sS --retry 3 --max-time 30 -o /dev/null -w "$t : %{http_code}\n" \
+              -H "apikey: sb_publishable_9AXvqGKmrpsKG2vxgjIDhQ_eYlk_L6V" \
+              "https://yowjnsahuxpopcfesnqy.supabase.co/rest/v1/$t?select=id&limit=1"
+          done
