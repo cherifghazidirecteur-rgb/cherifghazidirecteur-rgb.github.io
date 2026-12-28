@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Soie</title>
+<meta name="description" content="Soie regroupe les captures d'écran, photos, fichiers, liens et notes par sujet, et les rappelle au bon moment.">
+<meta name="theme-color" content="#cb105c"><meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Soie"><meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="i/icone-180.png"><link rel="icon" href="i/icone-192.png">
+<link rel="preload" href="f/unbounded-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head><body>
+<canvas id="tissu" aria-hidden="true"></canvas>
+<main id="accueil"><div id="bandes"></div><div id="ouvert" hidden></div></main>
+<button id="avis" hidden></button>
+<section id="page" hidden><header id="ph"></header><div id="pc" tabindex="-1"></div></section>
+<nav id="dock" aria-label="Menu"></nav>
+<div id="voile"></div><div id="feuille" role="dialog" aria-modal="true" hidden></div>
+<div id="vue" hidden role="dialog" aria-modal="true" aria-label="Voir en grand"></div>
+<div id="bulle" role="status" aria-live="polite"></div>
+<div id="debut" hidden></div>
+<input type="file" id="f-img" accept="image/*" multiple hidden><input type="file" id="f-tout" multiple hidden><input type="file" id="f-cam" accept="image/*" capture="environment" hidden><input type="file" id="f-fond" accept="image/*" hidden><input type="file" id="f-sauve" hidden>
+<script>try{new Function("a","a??=[1].at(-1);return a?.b")}catch(e){document.body.insertAdjacentHTML("beforeend",'<p style="position:fixed;z-index:99;left:24px;right:24px;top:30%;color:#fff;font:600 20px/1.4 sans-serif">Soie a besoin d\u2019un navigateur plus r\u00e9cent. Mets \u00e0 jour \u00ab Android System WebView \u00bb dans le Play Store, puis rouvre Soie.</p>')}</script>
+<script src="js/tissu.js"></script><script src="js/base.js"></script><script src="js/lecture.js"></script><script src="js/app.js"></script>
+</body></html>

@@ -1,0 +1,65 @@
+name: Essais Soie
+on:
+  push:
+    branches: [soie-essais]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 essais/droid.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: android, path: essais/sortie}
+  iphone-moteur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && python3 -m playwright install --with-deps webkit
+      - run: (python3 essais/serveur.py &) ; sleep 2 ; python3 essais/webkit.py ; cp essais/rapport.jsonl essais/sortie/ || true
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: webkit, path: essais/sortie}
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash essais/ios.sh
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: ios, path: essais/sortie}
+
+  resultats:
+    needs: [android, iphone-moteur, iphone]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: essais/sortie}
+      - run: |
+          cd essais/sortie; git init -q -b r; git config user.name essais; git config user.email essais@users.noreply.github.com
+          git add -A; git commit -q -m "Resultats" --allow-empty
+          git push -q -f "https://x-access-token:$TOK@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/soie-resultats
+        env:
+          TOK: ${{ github.token }}

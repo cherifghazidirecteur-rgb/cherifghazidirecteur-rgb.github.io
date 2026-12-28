@@ -1,0 +1,8 @@
+// Stockage local : tout reste sur l'appareil.
+const Base = (() => {
+  let db = null; const MEM = {};
+  const ouvre = () => new Promise(r => { let q; try { q = indexedDB.open('soie', 1); } catch (e) { return r(false); } q.onupgradeneeded = () => { const d = q.result; for (const s of ['items', 'fichiers', 'mini', 'kv']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }; q.onsuccess = () => { db = q.result; db.onversionchange = () => db.close(); db.onclose = () => { db = null; }; r(true); }; q.onerror = q.onblocked = () => r(false); });
+  const fais = async (s, m, f) => { if (!db) await ouvre(); if (!db) { const M = MEM[s] = MEM[s] || new Map(); return f({ get: i => ({ mem: M.get(i) }), getAll: () => ({ mem: [...M.values()] }), put: o => (M.set(o.id, o), { mem: 1 }), delete: i => (M.delete(i), { mem: 1 }), clear: () => (M.clear(), { mem: 1 }) }).mem; } return new Promise((r, j) => { let q; try { const t = db.transaction(s, m); q = f(t.objectStore(s)); t.oncomplete = () => r(q.result); t.onabort = t.onerror = () => j(t.error || Error('stockage')); } catch (e) { db = null; j(e); } }); };
+  const rejoue = f => async (...a) => { try { return await f(...a); } catch (e) { if (e && e.name === 'QuotaExceededError') throw e; db = null; return f(...a); } };
+  return { ouvre, lis: rejoue((s, i) => fais(s, 'readonly', o => o.get(i))), tout: rejoue(s => fais(s, 'readonly', o => o.getAll())), met: rejoue((s, v) => fais(s, 'readwrite', o => o.put(v))), ote: rejoue((s, i) => fais(s, 'readwrite', o => o.delete(i))), vide: rejoue(s => fais(s, 'readwrite', o => o.clear())) };
+})();
