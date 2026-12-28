@@ -48,8 +48,9 @@ img.art{object-fit:cover;object-position:top}
 #dock .plus{flex:none;width:58px;height:54px;border-radius:19px;background:var(--acc);color:var(--acce);margin:0 4px}
 #dock i{position:absolute;top:4px;left:calc(50% + 5px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--acc);color:var(--acce);font:700 12px/19px Figtree,sans-serif;text-align:center}
 body.clavier #dock,body.vue #dock,body.fiche #dock{transform:translateY(calc(100% + 40px))}
-#avis{position:fixed;left:50%;top:calc(10px + var(--haut));transform:translateX(-50%);z-index:12;min-height:52px;padding:8px 22px;border-radius:26px;background:var(--p);color:var(--e);font-weight:700;box-shadow:0 10px 26px rgba(30,0,18,.36);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);animation:tombe .5s cubic-bezier(.2,1.1,.3,1)}
-@keyframes tombe{from{transform:translate(-50%,-90px)}}
+#avis{position:fixed;left:50%;bottom:calc(var(--dk) + 14px);width:max-content;transform:translateX(-50%);z-index:12;min-height:52px;padding:8px 22px;border-radius:26px;background:var(--p);color:var(--e);font-weight:700;box-shadow:0 10px 26px rgba(30,0,18,.36);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);animation:tombe .5s cubic-bezier(.2,1.1,.3,1)}
+@keyframes tombe{from{transform:translate(-50%,150px)}}
+#avis span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.fiche #avis{bottom:calc(16px + var(--bas))}body.vue #avis,body.clavier #avis{display:none}
 /* pages */
 #page{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column}
 #ph{padding:calc(14px + var(--haut)) 16px 16px;display:flex;align-items:center;gap:12px;min-height:calc(82px + var(--haut));animation:fondu .3s}
