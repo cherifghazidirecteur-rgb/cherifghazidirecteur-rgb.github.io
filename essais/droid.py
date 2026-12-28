@@ -13,7 +13,12 @@ def arbre():
         time.sleep(1.5)
     return ''
 def cherche(t):
-    for m in re.finditer(r'<node [^>]*>',arbre()):
+    x=arbre()
+    if "isn&apos;t responding" in x or "isn't responding" in x:
+        dit('fenetre systeme fermee',re.findall(r'text="([^"]*respond[^"]*)',x));m=re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]',x)
+        if m:a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');time.sleep(2);x=arbre()
+    if not x:dit('arbre vide',sh('uiautomator dump /sdcard/u.xml',40)[-200:])
+    for m in re.finditer(r'<node [^>]*>',x):
         g=m[0];tx=re.search(r'text="([^"]*)"',g)[1]+'|'+re.search(r'content-desc="([^"]*)"',g)[1]
         if re.search(t,tx,re.I):
             b=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',g).groups()))
@@ -27,7 +32,7 @@ def tape(t,w=2.5,e=12):
     dit('INTROUVABLE',t);return False
 def ok(k,c):dit(('ok    ' if c else 'ECHEC ')+k)
 dit(sh('getprop ro.build.version.release'),sh('dumpsys package com.google.android.webview | grep -m1 versionName'),sh('dumpsys package com.android.webview | grep -m1 versionName'),sh('wm size'))
-adb('root');time.sleep(3);sh('settings put global window_animation_scale 1');sh('cmd uimode night no');sh('mkdir -p /sdcard/Pictures/Screenshots')
+adb('root');time.sleep(3);sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('settings put global window_animation_scale 1');sh('cmd uimode night no');sh('mkdir -p /sdcard/Pictures/Screenshots')
 for f in('capture facture.png','Screenshot_20261227-183012.png','arabe.png'):adb('push',f'{R}/tf/{f}','/sdcard/Pictures/Screenshots/'+f.replace(' ','_'))
 sh('content call --uri content://media --method scan_volume --arg external_primary',90);time.sleep(4)
 dit(adb('install','-r',R+'/Soie.apk',t=180).strip());adb('logcat','-c');sh(f'am start -W -n {P}/.Accueil',60);time.sleep(9);photo('depart')

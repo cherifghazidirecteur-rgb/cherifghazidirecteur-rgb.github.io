@@ -3,7 +3,7 @@
 addEventListener('error',e=>P('ERREUR',false,e.message+' '+e.filename+':'+e.lineno));addEventListener('unhandledrejection',e=>P('REJET',false,e.reason?.message||e.reason));
 const etape=async n=>{await P('etape:'+n,true);await W(3800)};
 while(!document.body.dataset.pret)await W(100);await W(600);await P('navigateur',true,navigator.userAgent);await P('carte graphique',Tissu.gl,'echelle '+Tissu.echelle+' dpr '+devicePixelRatio+' '+innerWidth+'x'+innerHeight);
-if(!__soie.R.pret){await etape('depart');await T(B('Essayer avec des exemples'),3500);await P('exemples',__soie.L.length===6,__soie.L.length);await etape('accueil');
+if(!__soie.R.pret){await etape('depart');await T(B('Essayer avec des exemples'),3500);for(let i=0;i<40&&__soie.L.length<6;i++)await W(500);await P('exemples',__soie.L.length===6,__soie.L.length);await etape('accueil');
 let n=0,t0=performance.now();await new Promise(r=>{const f=()=>{n++;performance.now()-t0<3000?requestAnimationFrame(f):r()};f()});await P('images par seconde',n>60,Math.round(n/3));
 await T('.bt[data-v="1"]',1200);await etape('ouvert');__soie.page('fiche:'+__soie.L.find(x=>x.t.startsWith('Couscous')).id);await etape('fiche');__soie.retour();await W(600);__soie.retour();await W(600);
 const L=[];for(const f of['capture facture.png','Screenshot_20261227-183012.png','arabe.png','contrat.pdf','son.mp3','lettre.txt']){const b=await(await fetch('/tf/'+encodeURIComponent(f).replace(/%2F/g,'/'))).blob();const m={png:'image/png',pdf:'application/pdf',mp3:'audio/mpeg',txt:'text/plain'}[f.split('.').pop()];L.push(new File([b],f,{type:m}))}
