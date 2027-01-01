@@ -2,14 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <title>TursPro – Vérifier un lien ou un message</title>
 <meta name="description" content="Collez un SMS, un message WhatsApp ou un lien suspect : TursPro vous dit en une seconde s'il s'agit d'une arnaque. Analyse sur votre ordinateur.">
 <meta name="theme-color" content="#0A6F79">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
-  :root { --green:#0A6F79; --mid:#0F9AA6; --soft:#E7F4F5; --navy:#0E3B4F; --sand:#F6EFE2; --gold:#D2603A; --golddeep:#A8441F; --goldsoft:#F7E9E5; --red:#C0392B; --redsoft:#FBEAE8; --amber:#8A5F00; --ambersoft:#FFF4DC; --ink:#1D2B33; --muted:#667781; --line:#E3E8EA; --bg:#F6F9F9; }
+  :root { --green:#0A6F79; --mid:#0F9AA6; --soft:#E7F4F5; --navy:#0E3B4F; --sand:#F6EFE2; --gold:#B94A26; --golddeep:#A8441F; --goldsoft:#F7E9E5; --red:#C0392B; --redsoft:#FBEAE8; --amber:#8A5F00; --ambersoft:#FFF4DC; --ink:#1D2B33; --muted:#51616A; --line:#E3E8EA; --bg:#F6F9F9; }
   * { box-sizing: border-box; }
   body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
   header { background-color:var(--green); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M22 4l4 8 8-4-4 8 8 4-8 4 4 8-8-4-4 8-4-8-8 4 4-8-8-4 8-4-4-8 8 4z'/%3E%3C/g%3E%3C/svg%3E"); color:#fff; padding:22px 20px 26px; }
@@ -40,6 +41,13 @@
   .promo h2 { margin:0 0 6px; font-size:1.2rem; }
   .promo p { color:#CFE9EB; margin:0 0 12px; }
   .gold { display:inline-block; background:var(--gold); color:#fff; border-radius:14px; padding:12px 18px; font-weight:700; text-decoration:none; }
+  html { -webkit-tap-highlight-color:transparent; }
+  button, a { touch-action:manipulation; }
+  .card { border-radius:30px; box-shadow:0 8px 26px rgba(14,59,79,.07); } textarea { border-radius:26px; padding:18px; }
+  .chip { min-height:46px; border-radius:23px; padding:9px 18px; font-weight:600; } .primary { min-height:58px; border-radius:29px; } .gold { border-radius:26px; padding:14px 24px; } .install { min-height:46px; }
+  .chip, .primary, .gold { transition:transform .15s; } .chip:active, .primary:active, a.gold:active { transform:scale(.96); } .locked { border-radius:22px; }
+  header { padding-top:calc(22px + env(safe-area-inset-top)); border-radius:0 0 34px 34px; } .promo .muted { color:#CFE9EB; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:0 20px 30px; }
   footer a { color:var(--green); }
 </style>
@@ -79,7 +87,7 @@
   <div class="card promo">
     <h2>Protégez aussi votre téléphone</h2>
     <p>Sur Android, TursPro analyse vos applications, repère les photos en double et vérifie un message en le partageant depuis WhatsApp, sans copier-coller.</p>
-    <span class="gold" style="opacity:.85;cursor:default">Bientôt sur Google Play</span>
+    <span class="gold" style="cursor:default">Bientôt sur Google Play</span>
   </div>
 
   <div class="card">

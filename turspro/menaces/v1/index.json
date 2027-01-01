@@ -1,13 +1,13 @@
 {
  "format": 1,
- "version": 202612201011,
- "date": "2026-12-20",
+ "version": 202701011406,
+ "date": "2027-01-01",
  "spywareFamilies": 149,
  "spywareIndicators": 1092,
- "phishingSites": 393351,
+ "phishingSites": 393400,
  "prefixBytes": 5,
  "appsSha256": "3672cfb6605aab045f35279b956b574359b8271d26eb7560241facb981e40361",
- "sitesSha256": "ba2c95a339ed4bef15932df8b64add21e18ec120f24e8a9477f07047f7746f44",
+ "sitesSha256": "71bb58f965b124a9f40a66d6b50cfbe0cc9866008cf024b29cc53a4056e01637",
  "sources": [
   {
    "name": "Echap \u2013 stalkerware-indicators",

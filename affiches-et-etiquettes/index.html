@@ -51,6 +51,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 .empty{text-align:center;color:var(--mut);padding:26px 8px}
 h2{font-size:16px;margin:0 0 4px}
 .hidden{display:none!important}
+/* Formes rondes, toucher vif, police embarquée */
+@font-face{font-family:Figtree;src:url(figtree-400.woff2) format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree-700.woff2) format("woff2");font-weight:700 900;font-display:swap}
+:root{--mut:#5b6270;--bg:#fbf3f1;--line:#ecdedb}
+html{overscroll-behavior:none}html,body{font-family:Figtree,system-ui,Roboto,Arial,sans-serif}
+button,a,select,label{touch-action:manipulation}button{user-select:none;-webkit-user-select:none}
+header{border-radius:0 0 34px 34px;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 8px 24px rgba(168,21,15,.22)}
+header h1{font-size:22px;padding:0 4px}
+nav{background:rgba(0,0,0,.16);padding:5px;border-radius:28px;gap:4px;margin-top:12px}nav button{border-radius:24px;background:transparent;min-height:46px;font-size:15px;transition:background .2s,color .2s}
+main{padding-top:18px}.card{border-radius:30px;padding:20px;box-shadow:0 8px 26px rgba(120,30,20,.07)}
+label{font-size:14px;margin:14px 6px 6px}input:not([type=checkbox]),select{min-height:52px;border-radius:26px;padding:12px 18px;border-width:2px}
+.btn{border-radius:28px;min-height:54px;font-size:16px;transition:transform .16s cubic-bezier(.2,.8,.2,1)}.btn:active,.tpl:active{transform:scale(.96)}.btn.sm{min-height:46px;min-width:46px;border-radius:23px}.btns{gap:10px;margin-top:16px}
+.tpls{margin:0 -20px;padding:6px 20px 12px;gap:10px;scrollbar-width:none}.tpls::-webkit-scrollbar{display:none}.tpl{width:88px;border-radius:26px;padding:6px 6px 9px;font-size:13px;box-shadow:0 4px 14px rgba(120,30,20,.09);transition:transform .16s}.tpl i{height:56px;border-radius:20px}.tpl i:after{height:14px;border-radius:7px;bottom:9px}
+.prev{border-radius:24px;padding:16px;background:#eadfdc}.prev canvas{border-radius:6px}.toast{border-radius:26px;padding:14px 22px;bottom:calc(24px + env(safe-area-inset-bottom));font-size:15px}
+h2{font-size:19px}.item input[type=number]{min-height:46px;width:72px;padding:8px;text-align:center}
+.card{animation:entre .35s cubic-bezier(.2,.8,.2,1)}@keyframes entre{from{transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -126,7 +144,7 @@ h2{font-size:16px;margin:0 0 4px}
       </select>
       <label class="row" style="align-items:center;gap:10px;margin-top:14px"><input type="checkbox" id="guides" checked style="width:24px;min-height:24px;flex:0 0 auto"><span style="font-size:15px;color:var(--ink);font-weight:500">Traits de découpe</span></label>
       <p class="hint" id="sheetinfo"></p>
-      <div class="row" style="margin-top:8px;align-items:center"><label style="margin:0;flex:0 0 auto">Page</label><select id="pg"></select></div>
+      <div class="row" style="margin-top:8px;align-items:center"><label for="pg" style="margin:0;flex:0 0 auto">Page</label><select id="pg"></select></div>
     </div>
     <div class="card">
       <div class="prev"><canvas id="cs"></canvas></div>

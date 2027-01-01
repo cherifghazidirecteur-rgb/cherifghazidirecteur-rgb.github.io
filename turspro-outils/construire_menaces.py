@@ -4,18 +4,40 @@ Construit chaque jour les listes de menaces de TursPro à partir de sources publ
 - sites d'hameçonnage actifs : Phishing-Database/Phishing.Database (MIT).
 Sorties dans turspro/menaces/v1/ : index.json, apps.tsv, sites.bin (préfixes SHA-256 de 5 octets, triés).
 """
-import datetime, hashlib, json, os, sys, urllib.request
+import datetime, hashlib, json, os, sys, urllib.error, urllib.request
 import yaml
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "turspro/menaces/v1"
 SPY = "https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/ioc.yaml"
-PHISH = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt"
+# Depuis le 22/12/2026 la liste n'est plus un seul fichier sur GitHub : adresse officielle, puis les morceaux en secours.
+PHISH = "https://phish.co.za/latest/phishing-domains-ACTIVE.txt"
+EMPREINTE = "https://raw.githubusercontent.com/Phishing-Database/checksums/refs/heads/master/phishing-domains-ACTIVE.txt.sha256"
+MORCEAUX = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE{}.txt"
 PREFIX = 5
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "TursPro-menaces/1.0"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
+
+def liste_sites():
+    try:
+        brut = get(PHISH)
+        attendu = get(EMPREINTE).decode("ascii", "ignore").split()[0].lower()
+        if hashlib.sha256(brut).hexdigest() == attendu:
+            return brut
+        print("Empreinte différente à l'adresse officielle : passage aux morceaux GitHub.")
+    except Exception as e:
+        print("Adresse officielle indisponible :", e)
+    morceaux = []
+    for n in range(1, 30):
+        try:
+            morceaux.append(get(MORCEAUX.format(n)))
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and n > 1:
+                break
+            raise
+    return b"".join(morceaux)
 
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -35,7 +57,7 @@ def main():
     apps = "\n".join(lines) + "\n"
 
     domains = set()
-    for raw in get(PHISH).decode("utf-8", "ignore").splitlines():
+    for raw in liste_sites().decode("utf-8", "ignore").splitlines():
         d = raw.strip().lower()
         if not d or d.startswith("#") or " " in d or "." not in d:
             continue
@@ -49,6 +71,10 @@ def main():
     idx_path = os.path.join(OUT, "index.json")
     if os.path.exists(idx_path):
         old = json.load(open(idx_path))
+    # Une source abîmée ou vidée ne doit jamais remplacer une bonne liste.
+    for nom, neuf, avant in (("sites", len(prefixes), old.get("phishingSites", 0)), ("logiciels espions", len(lines), old.get("spywareIndicators", 0))):
+        if neuf < 0.6 * avant:
+            sys.exit(f"Liste « {nom} » anormalement courte ({neuf} au lieu de {avant}) : ancienne version gardée.")
     apps_hash = hashlib.sha256(apps.encode()).hexdigest()
     sites_hash = hashlib.sha256(sites).hexdigest()
     if old.get("appsSha256") == apps_hash and old.get("sitesSha256") == sites_hash:
