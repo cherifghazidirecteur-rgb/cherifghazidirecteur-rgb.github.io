@@ -1,12 +1,12 @@
 {
  "format": 1,
- "version": 202701011406,
- "date": "2027-01-01",
+ "version": 202701021132,
+ "date": "2027-01-02",
  "spywareFamilies": 149,
- "spywareIndicators": 1092,
+ "spywareIndicators": 1097,
  "phishingSites": 393400,
  "prefixBytes": 5,
- "appsSha256": "3672cfb6605aab045f35279b956b574359b8271d26eb7560241facb981e40361",
+ "appsSha256": "56ca4c255221597c9f5f7f6dee9f5c77700d3d8a73200d18fd5ed5dd6b2ecbfa",
  "sitesSha256": "71bb58f965b124a9f40a66d6b50cfbe0cc9866008cf024b29cc53a4056e01637",
  "sources": [
   {
